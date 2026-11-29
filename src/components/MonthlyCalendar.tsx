@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { addMonths, format, isSameDay, isSameMonth, isToday, parseISO, startOfMonth, subMonths } from 'date-fns'
+import { addDays, addMonths, addWeeks, format, isSameDay, isSameMonth, isToday, parseISO, startOfMonth, startOfWeek, subMonths, subWeeks } from 'date-fns'
 import { ArrowLeft, ArrowRight, CalendarPlus, CheckSquare, Clock3, MapPin, Plus, Trash2 } from 'lucide-react'
 import { getCalendarDays, getItemsForDate, getScheduledItems } from '../lib/calendar'
 import type { CareerData, RecordType } from '../types'
@@ -17,13 +17,25 @@ const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 export function MonthlyCalendar({ data, compact = false, onAdd, onOpen, onDeleteEvent }: MonthlyCalendarProps) {
   const [selectedDate, setSelectedDate] = useState(() => new Date())
   const [month, setMonth] = useState(() => startOfMonth(new Date()))
-  const days = useMemo(() => getCalendarDays(month), [month])
+  const [view, setView] = useState<'month' | 'week'>('month')
+  const days = useMemo(() => view === 'month'
+    ? getCalendarDays(month)
+    : Array.from({ length: 7 }, (_, index) => addDays(startOfWeek(selectedDate, { weekStartsOn: 1 }), index)), [month, selectedDate, view])
   const items = useMemo(() => getScheduledItems(data), [data])
   const selectedItems = getItemsForDate(items, selectedDate)
+  const heading = view === 'month'
+    ? format(month, 'MMMM yyyy')
+    : `${format(days[0]!, 'MMM d')} – ${format(days[6]!, 'MMM d, yyyy')}`
 
   const goToMonth = (nextMonth: Date) => {
     setMonth(startOfMonth(nextMonth))
     setSelectedDate((selected) => isSameMonth(selected, nextMonth) ? selected : startOfMonth(nextMonth))
+  }
+
+  const shiftWeek = (direction: -1 | 1) => {
+    const next = direction < 0 ? subWeeks(selectedDate, 1) : addWeeks(selectedDate, 1)
+    setSelectedDate(next)
+    setMonth(startOfMonth(next))
   }
 
   const selectToday = () => {
@@ -34,14 +46,18 @@ export function MonthlyCalendar({ data, compact = false, onAdd, onOpen, onDelete
 
   return <section className={`monthly-calendar ${compact ? 'monthly-calendar-compact' : ''}`} aria-label="Monthly calendar">
     <div className="calendar-heading">
-      <div><h2>{format(month, 'MMMM yyyy')}</h2><p>{selectedItems.length ? `${selectedItems.length} scheduled item${selectedItems.length === 1 ? '' : 's'} selected` : 'Select a date to see what’s planned'}</p></div>
+    <div><h2>{heading}</h2><p>{selectedItems.length ? `${selectedItems.length} scheduled item${selectedItems.length === 1 ? '' : 's'} selected` : 'Select a date to see what’s planned'}</p></div>
       <div className="calendar-controls">
+      <div className="calendar-view-toggle" role="group" aria-label="Calendar view">
+        <button type="button" aria-pressed={view === 'month'} onClick={() => setView('month')}>Month</button>
+        <button type="button" aria-pressed={view === 'week'} onClick={() => setView('week')}>Week</button>
+      </div>
         <button className="calendar-today" onClick={selectToday}>Today</button>
-        <button className="calendar-nav-button" aria-label="Previous month" onClick={() => goToMonth(subMonths(month, 1))}><ArrowLeft size={15} /></button>
-        <button className="calendar-nav-button" aria-label="Next month" onClick={() => goToMonth(addMonths(month, 1))}><ArrowRight size={15} /></button>
+      <button className="calendar-nav-button" aria-label={view === 'month' ? 'Previous month' : 'Previous week'} onClick={() => view === 'month' ? goToMonth(subMonths(month, 1)) : shiftWeek(-1)}><ArrowLeft size={15} /></button>
+      <button className="calendar-nav-button" aria-label={view === 'month' ? 'Next month' : 'Next week'} onClick={() => view === 'month' ? goToMonth(addMonths(month, 1)) : shiftWeek(1)}><ArrowRight size={15} /></button>
       </div>
     </div>
-    <div className="calendar-grid" role="grid" aria-label={format(month, 'MMMM yyyy')}>
+    <div className="calendar-grid" role="grid" aria-label={heading}>
       {weekdays.map((weekday) => <div className="calendar-weekday" role="columnheader" key={weekday}>{weekday}</div>)}
       {days.map((day) => {
         const dayItems = getItemsForDate(items, day)

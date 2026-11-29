@@ -17,6 +17,9 @@ export interface AuthContextValue {
   dataMode: 'demo' | 'api'
   signUp: (name: string, email: string, password: string) => Promise<void>
   signIn: (email: string, password: string) => Promise<void>
+  signInWithGoogle?: () => Promise<void>
+  verifyOtp?: (email: string, token: string) => Promise<void>
+  resendVerificationEmail?: (email: string) => Promise<void>
   requestPasswordReset: (email: string) => Promise<void>
   updatePassword: (password: string) => Promise<void>
   updateDisplayName: (name: string) => Promise<void>

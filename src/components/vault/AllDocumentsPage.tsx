@@ -40,7 +40,7 @@ export function AllDocumentsPage({ onOpenUpload }: AllDocumentsPageProps) {
     setIsLoading(true)
     try {
       const res = await vaultApi.getFiles({
-        category: categoryFilter,
+        category: categoryFilter === 'TRANSCRIPT' ? 'OTHER' : categoryFilter,
         extension: extensionFilter,
         search,
         page,
@@ -49,7 +49,9 @@ export function AllDocumentsPage({ onOpenUpload }: AllDocumentsPageProps) {
         status: 'ACTIVE',
         token,
       })
-      setFiles(res.files)
+      setFiles(categoryFilter === 'TRANSCRIPT'
+        ? res.files.filter((file) => file.displayName.toLowerCase().includes('transcript') || file.originalFilename.toLowerCase().includes('transcript') || file.tags.some((tag) => tag.toLowerCase().includes('transcript')))
+        : res.files)
       setTotalFiles(res.pagination.total)
       setTotalPages(res.pagination.totalPages)
     } catch (err) {
@@ -113,6 +115,7 @@ export function AllDocumentsPage({ onOpenUpload }: AllDocumentsPageProps) {
               <option value="COVER_LETTER">Cover Letters</option>
               <option value="PORTFOLIO">Portfolio</option>
               <option value="CERTIFICATE">Certificates</option>
+              <option value="TRANSCRIPT">Transcripts</option>
               <option value="SUPPORTING_DOCUMENT">Supporting Documents</option>
               <option value="OTHER">Other</option>
             </select>

@@ -28,6 +28,7 @@ const upload = multer({
 })
 
 export const vaultRouter = Router()
+vaultRouter.use(requireAuth)
 
 function param(req: Request, name: string): string {
   const val = req.params[name]
@@ -68,56 +69,9 @@ export function normalizeVaultCategory(input?: any): VaultCategoryEnum {
   return 'OTHER'
 }
 
-async function resolveUserIdFromToken(token: string): Promise<string | undefined> {
-  if (!token) return undefined
-  if (token === 'user-a' || token === 'user-b' || token.startsWith('test-user-')) {
-    return token === 'user-b' ? 'user-b' : token.startsWith('test-user-') ? token.slice(10) : 'user-a'
-  }
-  try {
-    const { verifySupabaseBearer, resolveInternalUser } = await import('../auth/identity.js')
-    const { getSupabaseAuthClient } = await import('../auth/supabaseClient.js')
-    const supabase = getSupabaseAuthClient()
-    const verified = await verifySupabaseBearer(`Bearer ${token}`, {
-      getUser: (t) => supabase.auth.getUser(t),
-    })
-    if (verified.ok) {
-      const prisma = getPrismaClient()
-      const resolved = await resolveInternalUser(verified.identity, {
-        findBySupabaseAuthId: (id) => prisma.user.findUnique({ where: { supabaseAuthId: id }, select: { id: true, email: true, name: true } }),
-        updateVerifiedEmail: (id, email) => prisma.user.update({ where: { id }, data: { email }, select: { id: true, email: true, name: true } }),
-      })
-      if (resolved.ok) {
-        return resolved.user.id
-      }
-    }
-  } catch {
-    if (config.NODE_ENV === 'test' || process.env.NODE_ENV === 'test') {
-      return token.startsWith('test-user-') ? token.slice(10) : token
-    }
-  }
-  return undefined
-}
-
-// Public or token-authenticated preview content endpoint (allows browser iframe/src tag authentication)
 vaultRouter.get('/files/:id/content', async (req: Request, res: Response): Promise<void> => {
   const fileId = param(req, 'id')
-  let token = queryParam(req, 'token')
-
-  if (!token && req.headers.authorization?.startsWith('Bearer ')) {
-    token = req.headers.authorization.slice(7)
-  }
-
-  let userId: string | undefined
-  if (req.auth?.userId) {
-    userId = req.auth.userId
-  } else if (token) {
-    userId = await resolveUserIdFromToken(token)
-  }
-
-  if (!userId) {
-    res.status(401).json({ error: { code: 'UNAUTHORIZED', message: 'Authentication required to view this file.' } })
-    return
-  }
+  const userId = req.auth!.userId
 
   try {
     const prisma = getPrismaClient()
@@ -148,26 +102,9 @@ vaultRouter.get('/files/:id/content', async (req: Request, res: Response): Promi
   }
 })
 
-// Public or token-authenticated file download endpoint (handles browser download requests with ownership validation)
 vaultRouter.get('/files/:id/download', async (req: Request, res: Response): Promise<void> => {
   const fileId = param(req, 'id')
-  let token = queryParam(req, 'token')
-
-  if (!token && req.headers.authorization?.startsWith('Bearer ')) {
-    token = req.headers.authorization.slice(7)
-  }
-
-  let userId: string | undefined
-  if (req.auth?.userId) {
-    userId = req.auth.userId
-  } else if (token) {
-    userId = await resolveUserIdFromToken(token)
-  }
-
-  if (!userId) {
-    res.status(401).json({ error: { code: 'UNAUTHORIZED', message: 'Authentication required to download this file.' } })
-    return
-  }
+  const userId = req.auth!.userId
 
   try {
     const prisma = getPrismaClient()
@@ -183,20 +120,6 @@ vaultRouter.get('/files/:id/download', async (req: Request, res: Response): Prom
     const storage = getStorageProvider()
     const downloadFilename = file.originalFilename || file.displayName
 
-    try {
-      const signedUrl = await storage.createSignedUrl(
-        file.storagePath,
-        config.VAULT_SIGNED_URL_EXPIRES_IN_SECONDS,
-        { download: downloadFilename },
-      )
-      if (signedUrl.startsWith('http://') || signedUrl.startsWith('https://')) {
-        res.redirect(302, signedUrl)
-        return
-      }
-    } catch {
-      // Fallback to streaming directly
-    }
-
     const buffer = await storage.download(file.storagePath)
     const encodedFilename = encodeURIComponent(downloadFilename)
 
@@ -210,9 +133,6 @@ vaultRouter.get('/files/:id/download', async (req: Request, res: Response): Prom
     res.status(500).json({ error: { code: 'STORAGE_ERROR', message: 'Could not stream download file.' } })
   }
 })
-
-// All subsequent routes require authenticated user
-vaultRouter.use(requireAuth)
 
 // ----------------------------------------------------
 // 0. VAULT GLOBAL DOCUMENT SEARCH
@@ -771,9 +691,13 @@ vaultRouter.get('/files/:id/download-url', async (req: Request, res: Response, n
         { download: downloadFilename },
       )
     } catch {
-      const rawAuth = req.headers.authorization || ''
-      const token = rawAuth.startsWith('Bearer ') ? rawAuth.slice(7) : ''
-      downloadUrl = `/api/vault/files/${file.id}/download?token=${encodeURIComponent(token)}`
+      res.status(503).json({
+        error: {
+          code: 'DOWNLOAD_URL_UNAVAILABLE',
+          message: 'A secure download URL is temporarily unavailable.',
+        },
+      })
+      return
     }
 
     res.json({

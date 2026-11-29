@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import {
   Download,
   Trash2,
@@ -52,13 +52,44 @@ export function VaultFileDetailModal({
   const [isDeleting, setIsDeleting] = useState(false)
   const [isDownloading, setIsDownloading] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+  const [previewError, setPreviewError] = useState('')
+  const [isPreviewLoading, setIsPreviewLoading] = useState(false)
 
   const isPdf = file.extension === '.pdf'
   const isImage = ['.png', '.jpg', '.jpeg', '.webp'].includes(file.extension)
   const isText = file.extension === '.txt'
   const canPreview = isPdf || isImage || isText
 
-  const fileUrl = `/api/vault/files/${file.id}/content${token ? `?token=${encodeURIComponent(token)}` : ''}`
+  useEffect(() => {
+    if (!canPreview) return
+
+    let active = true
+    let objectUrl: string | null = null
+    setPreviewUrl(null)
+    setPreviewError('')
+    setIsPreviewLoading(true)
+
+    void vaultApi.getPreviewBlob(file.id, token)
+      .then((blob) => {
+        objectUrl = URL.createObjectURL(blob)
+        if (active) setPreviewUrl(objectUrl)
+        else URL.revokeObjectURL(objectUrl)
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setPreviewError(error instanceof Error ? error.message : 'The file preview could not be loaded.')
+        }
+      })
+      .finally(() => {
+        if (active) setIsPreviewLoading(false)
+      })
+
+    return () => {
+      active = false
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
+    }
+  }, [canPreview, file.id, token])
 
   const formatBytes = (bytes: number) => {
     if (!bytes || bytes === 0) return '0 B'
@@ -71,8 +102,8 @@ export function VaultFileDetailModal({
     setIsDownloading(true)
     try {
       await vaultApi.downloadFile(file.id, file.originalFilename || file.displayName, token)
-    } catch (err: any) {
-      alert(err.message || 'Failed to download file.')
+    } catch (err: unknown) {
+      setErrorMessage(err instanceof Error ? err.message : 'Failed to download file.')
     } finally {
       setIsDownloading(false)
     }
@@ -192,9 +223,15 @@ export function VaultFileDetailModal({
             {/* Left Preview */}
             <div className="vault-detail-preview-panel">
               {canPreview ? (
-                isPdf ? (
+                isPreviewLoading ? (
+                  <p role="status">Loading preview…</p>
+                ) : previewError ? (
+                  <p role="alert">{previewError}</p>
+                ) : !previewUrl ? (
+                  <p role="alert">The file preview could not be loaded.</p>
+                ) : isPdf ? (
                   <iframe
-                    src={fileUrl}
+                    src={previewUrl}
                     title={file.displayName}
                     style={{
                       width: '100%',
@@ -208,7 +245,7 @@ export function VaultFileDetailModal({
                   />
                 ) : isImage ? (
                   <img
-                    src={fileUrl}
+                    src={previewUrl}
                     alt={file.displayName}
                     style={{
                       maxWidth: '100%',
@@ -220,7 +257,7 @@ export function VaultFileDetailModal({
                   />
                 ) : (
                   <iframe
-                    src={fileUrl}
+                    src={previewUrl}
                     title={file.displayName}
                     style={{
                       width: '100%',
@@ -259,6 +296,7 @@ export function VaultFileDetailModal({
             <div className="vault-detail-sidebar">
               {errorMessage && (
                 <div
+                  role="alert"
                   style={{
                     padding: '10px 12px',
                     borderRadius: '8px',

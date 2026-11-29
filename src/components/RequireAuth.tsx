@@ -12,7 +12,13 @@ export function RequireAuth({ children }: { children: ReactNode }) {
     return <section className="auth-gate"><h1>Authentication setup required</h1><p>Configure the public Supabase URL and publishable key before using API mode.</p><a className="button button-primary" href="/auth/login">Open sign in</a></section>
   }
   if (auth.loading) return <div className="route-loading" role="status">Restoring your secure session…</div>
-  if (!auth.session) return <Navigate to="/auth/login" replace state={{ from: location.pathname }} />
+  if (!auth.session) {
+    return <Navigate
+      to="/auth/login"
+      replace
+      state={{ from: `${location.pathname}${location.search}${location.hash}` }}
+    />
+  }
   if (auth.provisioning) return <div className="route-loading" role="status">Preparing your workspace…</div>
   if (auth.provisioningError) {
     return <section className="auth-gate" role="alert">

@@ -130,6 +130,42 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { error } = await client.auth.signInWithPassword({ email, password })
       if (error) throw error
     },
+    signInWithGoogle: async () => {
+      const client = await getSupabaseClient()
+      if (typeof client.auth.signInWithOAuth !== 'function') {
+        throw new Error('Google OAuth is not configured in this environment.')
+      }
+      const { error } = await client.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: `${window.location.origin}/auth/confirm`,
+        },
+      })
+      if (error) throw error
+    },
+    verifyOtp: async (email: string, token: string) => {
+      const client = await getSupabaseClient()
+      if (typeof client.auth.verifyOtp !== 'function') {
+        throw new Error('OTP verification is not configured in this environment.')
+      }
+      const { error } = await client.auth.verifyOtp({
+        email,
+        token,
+        type: 'email',
+      })
+      if (error) throw error
+    },
+    resendVerificationEmail: async (email: string) => {
+      const client = await getSupabaseClient()
+      if (typeof client.auth.resend !== 'function') {
+        throw new Error('Resending verification email is not configured in this environment.')
+      }
+      const { error } = await client.auth.resend({
+        type: 'signup',
+        email,
+      })
+      if (error) throw error
+    },
     requestPasswordReset: async (email) => {
       const client = await getSupabaseClient()
       const { error } = await client.auth.resetPasswordForEmail(email, {

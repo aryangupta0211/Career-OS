@@ -117,6 +117,22 @@ describe('owner-scoped data API routes', () => {
     expect(mocks.prisma.jobApplication.create).not.toHaveBeenCalled()
   })
 
+  it('rejects invalid application enum values without creating a record', async () => {
+    const response = await fetch(`${baseUrl}/application`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        jobTitle: 'Designer', companyId: 'company-1', status: 'Applied',
+        appliedAt: '', nextAction: '', nextFollowUpAt: '', location: '', jobDescription: '',
+        prepNotes: '', jobUrl: '', applicationUrl: '', jobType: '',
+        workArrangement: '', resumeReference: '', notes: '',
+      }),
+    })
+
+    expect(response.status).toBe(400)
+    expect(mocks.prisma.jobApplication.create).not.toHaveBeenCalled()
+  })
+
   it('creates, updates, and deletes each owner-scoped record type', async () => {
     const records = [
       { kind: 'company', payload: companyPayload, model: mocks.prisma.company },

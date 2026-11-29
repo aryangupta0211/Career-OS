@@ -2,7 +2,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import type { Session } from '@supabase/supabase-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -28,7 +28,7 @@ vi.mock('../lib/supabase', () => ({
 
 import { AuthProvider } from './AuthContext'
 import { useAuth } from './auth-context'
-import { AuthPage } from '../pages/AuthPage'
+import { AuthPage, safeWorkspaceReturnPath } from '../pages/AuthPage'
 
 const testSession = {
   access_token: 'unit-test-access-token',
@@ -49,7 +49,9 @@ const testSession = {
 
 function SessionView() {
   const auth = useAuth()
+  const location = useLocation()
   return <>
+    <p data-testid="session-path">{`${location.pathname}${location.search}${location.hash}`}</p>
     <p>{auth.user?.name ?? 'No authenticated account'}</p>
     <p>{auth.user?.email ?? ''}</p>
     <button onClick={() => { void auth.signOut() }}>End session</button>
@@ -57,15 +59,17 @@ function SessionView() {
   </>
 }
 
-function renderAuth(initialPath: string) {
+function renderAuth(initialPath: string, initialState?: { from: string }) {
   const queryClient = new QueryClient()
   return render(
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <MemoryRouter initialEntries={[initialPath]}>
+        <MemoryRouter initialEntries={[initialState ? { pathname: initialPath, state: initialState } : initialPath]}>
           <Routes>
             <Route path="/auth/signup" element={<AuthPage page="signup" />} />
             <Route path="/auth/login" element={<AuthPage page="login" />} />
+            <Route path="/dashboard" element={<SessionView />} />
+            <Route path="/applications" element={<SessionView />} />
             <Route path="/" element={<SessionView />} />
           </Routes>
         </MemoryRouter>
@@ -128,6 +132,7 @@ describe('Supabase AuthProvider session flows', () => {
     await user.click(screen.getByRole('button', { name: 'Sign in' }))
 
     expect(await screen.findByText('Taylor Example')).toBeTruthy()
+    expect(screen.getByTestId('session-path').textContent).toBe('/dashboard')
     expect(screen.getByText('taylor@example.test')).toBeTruthy()
     expect(mocks.auth.signInWithPassword).toHaveBeenCalledWith({
       email: 'taylor@example.test',
@@ -144,6 +149,16 @@ describe('Supabase AuthProvider session flows', () => {
     expect(await screen.findByText('No authenticated account')).toBeTruthy()
   })
 
+  it('returns to the originally requested protected route after login', async () => {
+    const user = userEvent.setup()
+    renderAuth('/auth/login', { from: '/applications?stage=Interview#today' })
+    await user.type(screen.getByLabelText('Email'), 'taylor@example.test')
+    await user.type(screen.getByLabelText('Password'), 'correct horse battery')
+    await user.click(screen.getByRole('button', { name: 'Sign in' }))
+
+    expect((await screen.findByTestId('session-path')).textContent).toBe('/applications?stage=Interview#today')
+  })
+
   it('updates the Supabase display-name metadata used by the workspace greeting', async () => {
     const user = userEvent.setup()
     mocks.session = testSession
@@ -154,5 +169,16 @@ describe('Supabase AuthProvider session flows', () => {
     await waitFor(() => expect(mocks.auth.updateUser).toHaveBeenCalledWith({
       data: { full_name: 'Taylor Updated' },
     }))
+  })
+})
+
+describe('safe workspace return path', () => {
+  it('preserves a valid protected route and rejects external, unknown, and auth routes', () => {
+    expect(safeWorkspaceReturnPath({ from: '/vault/resumes?q=latest#current' })).toBe('/vault/resumes?q=latest#current')
+    expect(safeWorkspaceReturnPath({ from: 'https://attacker.example' })).toBe('/dashboard')
+    expect(safeWorkspaceReturnPath({ from: '//attacker.example/path' })).toBe('/dashboard')
+    expect(safeWorkspaceReturnPath({ from: '/auth/login' })).toBe('/dashboard')
+    expect(safeWorkspaceReturnPath({ from: '/' })).toBe('/dashboard')
+    expect(safeWorkspaceReturnPath({ from: '/unknown' })).toBe('/dashboard')
   })
 })

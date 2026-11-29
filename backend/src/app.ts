@@ -15,9 +15,17 @@ export const app = express()
 
 app.disable('x-powered-by')
 app.use(cors({ origin: config.WEB_ORIGIN, methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'], credentials: false }))
+export const requestLogRedactions = [
+  'req.url',
+  'req.headers.authorization',
+  'req.headers.cookie',
+  'req.query.token',
+  'req.query.access_token',
+  'req.query.refresh_token',
+]
 app.use(pinoHttp({
   level: config.NODE_ENV === 'production' ? 'info' : 'debug',
-  redact: ['req.headers.authorization', 'req.headers.cookie'],
+  redact: requestLogRedactions,
 }))
 app.use(express.json({ limit: '1mb' }))
 app.use('/api/auth', authRouter)

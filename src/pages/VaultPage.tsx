@@ -7,6 +7,7 @@ import {
   Files,
   Trash2,
   UploadCloud,
+  Sparkles,
 } from 'lucide-react'
 import '../components/vault/vault.css'
 import { VaultOverview } from '../components/vault/VaultOverview'
@@ -16,9 +17,10 @@ import { JobDescriptionsPage } from '../components/vault/JobDescriptionsPage'
 import { VaultTrashPage } from '../components/vault/VaultTrashPage'
 import { VaultUploadDialog } from '../components/vault/VaultUploadDialog'
 import { VaultSearchSection } from '../components/vault/VaultSearchSection'
+import { ResumeMatcherPanel } from '../components/vault/ResumeMatcherPanel'
 import type { VaultFile } from '../types'
 
-export type VaultTab = 'overview' | 'resumes' | 'jobs' | 'all' | 'trash'
+export type VaultTab = 'overview' | 'resumes' | 'jobs' | 'all' | 'trash' | 'matcher'
 
 export function VaultPage() {
   const location = useLocation()
@@ -30,6 +32,7 @@ export function VaultPage() {
     if (path.includes('/vault/jobs')) return 'jobs'
     if (path.includes('/vault/all')) return 'all'
     if (path.includes('/vault/trash')) return 'trash'
+    if (path.includes('/vault/matcher')) return 'matcher'
     return 'overview'
   }
 
@@ -101,6 +104,12 @@ export function VaultPage() {
         >
           <Trash2 size={15} /> Trash
         </button>
+        <button
+          className={`vault-tab-button ${activeTab === 'matcher' ? 'active' : ''}`}
+          onClick={() => handleTabChange('matcher')}
+        >
+          <Sparkles size={15} /> Resume Matcher
+        </button>
       </div>
 
       {/* Full-Text and Metadata Document Search */}
@@ -126,6 +135,8 @@ export function VaultPage() {
         )}
 
         {activeTab === 'trash' && <VaultTrashPage />}
+
+        {activeTab === 'matcher' && <ResumeMatcherPanel />}
       </div>
 
       {/* Global Upload Dialog */}

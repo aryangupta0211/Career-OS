@@ -42,12 +42,12 @@ vi.mock('../db/client.js', () => ({ getPrismaClient: () => mocks.prisma }))
 vi.mock('../auth/middleware.js', () => ({
   requireAuth: (request: Request, response: Response, next: NextFunction) => {
     const authHeader = request.get('authorization')
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      response.status(401).json({ error: { code: 'UNAUTHORIZED', message: 'Token required.' } })
+    const token = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : ''
+    const userId = token === 'valid-user-a-token' ? 'user-a' : token === 'valid-user-b-token' ? 'user-b' : undefined
+    if (!userId) {
+      response.status(401).json({ error: { code: 'UNAUTHORIZED', message: 'A valid test identity is required.' } })
       return
     }
-    const token = authHeader.slice(7)
-    const userId = token === 'user-b' ? 'user-b' : 'user-a'
     request.auth = { userId, email: `${userId}@example.com`, name: userId }
     next()
   },
@@ -80,6 +80,7 @@ describe('Vault API routes and storage operations', () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
+    mocks.prisma.vaultFile.findFirst.mockReset().mockResolvedValue(null)
     storageProvider.clear()
     setStorageProvider(storageProvider)
     mocks.prisma.storageUsage.findUnique.mockResolvedValue(null)
@@ -88,6 +89,88 @@ describe('Vault API routes and storage operations', () => {
   it('rejects unauthorized requests without a bearer token', async () => {
     const response = await fetch(`${baseUrl}/files`)
     expect(response.status).toBe(401)
+  })
+
+  const protectedFileRoutes = [
+    { name: 'preview', path: '/files/owned-file/content' },
+    { name: 'download', path: '/files/owned-file/download' },
+  ]
+
+  it.each(protectedFileRoutes)('rejects missing, invalid, and synthetic auth on $name routes', async ({ path }) => {
+    const unauthenticated = await fetch(`${baseUrl}${path}`)
+    expect(unauthenticated.status).toBe(401)
+
+    for (const token of ['invalid-token', 'user-a', 'user-b', 'test-user-user-a']) {
+      const response = await fetch(`${baseUrl}${path}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      expect(response.status, `token ${token}`).toBe(401)
+    }
+
+    expect(mocks.prisma.vaultFile.findFirst).not.toHaveBeenCalled()
+  })
+
+  it.each(protectedFileRoutes)('ignores query-string tokens on $name routes', async ({ path }) => {
+    const response = await fetch(`${baseUrl}${path}?token=valid-user-a-token`)
+    expect(response.status).toBe(401)
+    expect(mocks.prisma.vaultFile.findFirst).not.toHaveBeenCalled()
+  })
+
+  it.each(protectedFileRoutes)('serves an owned active file to a verified $name request', async ({ path }) => {
+    const file = {
+      id: 'owned-file',
+      userId: 'user-a',
+      status: 'ACTIVE',
+      displayName: 'Private Resume',
+      originalFilename: 'resume.txt',
+      storagePath: 'user-a/owned-file/resume.txt',
+      mimeType: 'text/plain',
+    }
+    mocks.prisma.vaultFile.findFirst.mockResolvedValue(file)
+    await storageProvider.upload(file.storagePath, Buffer.from('private file content'), file.mimeType)
+
+    const response = await fetch(`${baseUrl}${path}`, {
+      headers: { Authorization: 'Bearer valid-user-a-token' },
+    })
+
+    expect(response.status).toBe(200)
+    expect(await response.text()).toContain('private file content')
+    expect(mocks.prisma.vaultFile.findFirst).toHaveBeenCalledWith({
+      where: { id: 'owned-file', userId: 'user-a' },
+    })
+  })
+
+  it.each(protectedFileRoutes)('does not disclose another owner’s file on $name routes', async ({ path }) => {
+    mocks.prisma.vaultFile.findFirst.mockImplementation(async ({ where }: { where: { id: string; userId: string } }) =>
+      where.id === 'owned-file' && where.userId === 'user-a'
+        ? { id: 'owned-file', userId: 'user-a', status: 'ACTIVE', storagePath: 'user-a/owned-file/resume.txt' }
+        : null)
+
+    const response = await fetch(`${baseUrl}${path}`, {
+      headers: { Authorization: 'Bearer valid-user-b-token' },
+    })
+
+    expect(response.status).toBe(404)
+    expect(mocks.prisma.vaultFile.findFirst).toHaveBeenCalledWith({
+      where: { id: 'owned-file', userId: 'user-b' },
+    })
+  })
+
+  it.each([
+    { id: 'deleted-file', status: 'DELETED' },
+    { id: 'missing-file', status: undefined },
+  ])('returns non-disclosing 404 for $id on preview and download routes', async ({ id, status }) => {
+    for (const route of ['content', 'download']) {
+      mocks.prisma.vaultFile.findFirst.mockImplementation(async ({ where }: { where: { id: string; userId: string } }) =>
+        where.id === 'deleted-file' && where.userId === 'user-a'
+          ? { id, userId: 'user-a', status }
+          : null)
+
+      const response = await fetch(`${baseUrl}/files/${id}/${route}`, {
+        headers: { Authorization: 'Bearer valid-user-a-token' },
+      })
+      expect(response.status).toBe(404)
+    }
   })
 
   it('allows authenticated users to list files and returns pagination metadata', async () => {
@@ -110,7 +193,7 @@ describe('Vault API routes and storage operations', () => {
     ])
 
     const response = await fetch(`${baseUrl}/files`, {
-      headers: { Authorization: 'Bearer user-a' },
+      headers: { Authorization: 'Bearer valid-user-a-token' },
     })
 
     expect(response.status).toBe(200)
@@ -137,7 +220,7 @@ describe('Vault API routes and storage operations', () => {
 
     const response = await fetch(`${baseUrl}/files/upload`, {
       method: 'POST',
-      headers: { Authorization: 'Bearer user-a' },
+      headers: { Authorization: 'Bearer valid-user-a-token' },
       body: formData,
     })
 
@@ -162,7 +245,7 @@ describe('Vault API routes and storage operations', () => {
 
     const response = await fetch(`${baseUrl}/files/upload`, {
       method: 'POST',
-      headers: { Authorization: 'Bearer user-a' },
+      headers: { Authorization: 'Bearer valid-user-a-token' },
       body: formData,
     })
 
@@ -180,7 +263,7 @@ describe('Vault API routes and storage operations', () => {
     formData.append('file', new Blob([Buffer.from('%PDF-1.4\nTest PDF')], { type: 'application/pdf' }), 'resume.pdf')
 
     const response = await fetch(`${baseUrl}/files/upload`, {
-      method: 'POST', headers: { Authorization: 'Bearer user-a' }, body: formData,
+      method: 'POST', headers: { Authorization: 'Bearer valid-user-a-token' }, body: formData,
     })
     expect(response.status).toBe(503)
     await expect(response.json()).resolves.toMatchObject({
@@ -199,7 +282,7 @@ describe('Vault API routes and storage operations', () => {
     const response = await fetch(`${baseUrl}/files/file-123`, {
       method: 'PATCH',
       headers: {
-        Authorization: 'Bearer user-a',
+        Authorization: 'Bearer valid-user-a-token',
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
@@ -231,7 +314,7 @@ describe('Vault API routes and storage operations', () => {
 
     const response = await fetch(`${baseUrl}/files/file-del`, {
       method: 'DELETE',
-      headers: { Authorization: 'Bearer user-a' },
+      headers: { Authorization: 'Bearer valid-user-a-token' },
     })
 
     expect(response.status).toBe(200)
@@ -250,7 +333,7 @@ describe('Vault API routes and storage operations', () => {
 
     const response = await fetch(`${baseUrl}/files/file-trashed/restore`, {
       method: 'POST',
-      headers: { Authorization: 'Bearer user-a' },
+      headers: { Authorization: 'Bearer valid-user-a-token' },
     })
 
     expect(response.status).toBe(200)
@@ -274,7 +357,7 @@ describe('Vault API routes and storage operations', () => {
     const createRes = await fetch(`${baseUrl}/resumes`, {
       method: 'POST',
       headers: {
-        Authorization: 'Bearer user-a',
+        Authorization: 'Bearer valid-user-a-token',
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
@@ -310,7 +393,7 @@ describe('Vault API routes and storage operations', () => {
 
     const response = await fetch(`${baseUrl}/resumes/group-fe/versions`, {
       method: 'POST',
-      headers: { Authorization: 'Bearer user-a' },
+      headers: { Authorization: 'Bearer valid-user-a-token' },
       body: formData,
     })
 
@@ -336,7 +419,7 @@ describe('Vault API routes and storage operations', () => {
 
     const response = await fetch(`${baseUrl}/resumes/group-fe/versions/v1-id/current`, {
       method: 'PATCH',
-      headers: { Authorization: 'Bearer user-a' },
+      headers: { Authorization: 'Bearer valid-user-a-token' },
     })
 
     expect(response.status).toBe(200)
@@ -356,7 +439,7 @@ describe('Vault API routes and storage operations', () => {
     const response = await fetch(`${baseUrl}/job-descriptions`, {
       method: 'POST',
       headers: {
-        Authorization: 'Bearer user-a',
+        Authorization: 'Bearer valid-user-a-token',
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
@@ -385,7 +468,7 @@ describe('Vault API routes and storage operations', () => {
     const response = await fetch(`${baseUrl}/companies/comp-1/resources`, {
       method: 'POST',
       headers: {
-        Authorization: 'Bearer user-a',
+        Authorization: 'Bearer valid-user-a-token',
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
@@ -416,7 +499,7 @@ describe('Vault API routes and storage operations', () => {
     })
 
     const response = await fetch(`${baseUrl}/files/user-a-file`, {
-      headers: { Authorization: 'Bearer user-b' },
+      headers: { Authorization: 'Bearer valid-user-b-token' },
     })
 
     expect(response.status).toBe(404)
@@ -430,7 +513,7 @@ describe('Vault API routes and storage operations', () => {
     })
 
     const response = await fetch(`${baseUrl}/storage/summary`, {
-      headers: { Authorization: 'Bearer user-a' },
+      headers: { Authorization: 'Bearer valid-user-a-token' },
     })
 
     expect(response.status).toBe(200)
@@ -463,7 +546,7 @@ describe('Vault API routes and storage operations', () => {
     )
 
     const response = await fetch(`${baseUrl}/files/file-dl-1/download-url`, {
-      headers: { Authorization: 'Bearer user-a' },
+      headers: { Authorization: 'Bearer valid-user-a-token' },
     })
 
     expect(response.status).toBe(200)
@@ -501,7 +584,7 @@ describe('Vault API routes and storage operations', () => {
 
     // Authenticated download streams with proper disposition header
     const authRes = await fetch(`${baseUrl}/files/file-stream-1/download`, {
-      headers: { Authorization: 'Bearer user-a' },
+      headers: { Authorization: 'Bearer valid-user-a-token' },
     })
     expect(authRes.status).toBe(200)
     expect(authRes.headers.get('content-disposition')).toContain('attachment;')
@@ -523,7 +606,7 @@ describe('Vault API routes and storage operations', () => {
     const response = await fetch(`${baseUrl}/files/file-cat-1`, {
       method: 'PATCH',
       headers: {
-        Authorization: 'Bearer user-a',
+        Authorization: 'Bearer valid-user-a-token',
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({

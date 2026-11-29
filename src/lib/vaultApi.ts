@@ -14,6 +14,15 @@ function authHeader(token?: string): Record<string, string> {
   return token ? { Authorization: `Bearer ${token}` } : {}
 }
 
+async function fetchVaultFileBlob(path: string, token: string | undefined, operation: string): Promise<Blob> {
+  const response = await fetch(path, { headers: authHeader(token) })
+  if (!response.ok) {
+    const body = await readJsonBody(response).catch(() => undefined)
+    throw new Error(apiErrorMessage(body, `Failed to ${operation} file (${response.status}).`))
+  }
+  return response.blob()
+}
+
 export const vaultApi = {
   async getFiles(params: {
     category?: string
@@ -177,48 +186,31 @@ export const vaultApi = {
     return body.file
   },
 
-  async getPreviewUrl(id: string, token?: string): Promise<string> {
+  async getPreviewBlob(id: string, token?: string): Promise<Blob> {
     if (getDataMode() === 'demo') {
-      return `/api/vault/files/${id}/content`
+      throw new Error('File previews are unavailable in the browser-local demo workspace.')
     }
-    const response = await fetch(`/api/vault/files/${id}/preview-url`, {
-      headers: authHeader(token),
-    })
-    if (!response.ok) return `/api/vault/files/${id}/content${token ? `?token=${encodeURIComponent(token)}` : ''}`
-    const body = await response.json()
-    return body.previewUrl || `/api/vault/files/${id}/content${token ? `?token=${encodeURIComponent(token)}` : ''}`
-  },
-
-  async getDownloadUrl(id: string, token?: string): Promise<string> {
-    if (getDataMode() === 'demo') {
-      return `/api/vault/files/${id}/content?download=true`
-    }
-    try {
-      const response = await fetch(`/api/vault/files/${id}/download-url`, {
-        headers: authHeader(token),
-      })
-      if (response.ok) {
-        const body = await response.json()
-        if (body.downloadUrl) return body.downloadUrl
-      }
-    } catch {
-      // Fallback
-    }
-    return `/api/vault/files/${id}/download${token ? `?token=${encodeURIComponent(token)}` : ''}`
+    return fetchVaultFileBlob(`/api/vault/files/${encodeURIComponent(id)}/content`, token, 'preview')
   },
 
   async downloadFile(id: string, fallbackFilename?: string, token?: string): Promise<void> {
-    const downloadUrl = await this.getDownloadUrl(id, token)
+    if (getDataMode() === 'demo') {
+      throw new Error('File downloads are unavailable in the browser-local demo workspace.')
+    }
+    const blob = await fetchVaultFileBlob(`/api/vault/files/${encodeURIComponent(id)}/download`, token, 'download')
+    const objectUrl = URL.createObjectURL(blob)
     const anchor = document.createElement('a')
-    anchor.href = downloadUrl
+    anchor.href = objectUrl
     if (fallbackFilename) {
       anchor.download = fallbackFilename
     }
-    anchor.target = '_blank'
-    anchor.rel = 'noopener noreferrer'
-    document.body.appendChild(anchor)
-    anchor.click()
-    document.body.removeChild(anchor)
+    try {
+      document.body.appendChild(anchor)
+      anchor.click()
+    } finally {
+      anchor.remove()
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 0)
+    }
   },
 
   async getResumeGroups(includeArchived: boolean = false, token?: string): Promise<ResumeGroup[]> {
