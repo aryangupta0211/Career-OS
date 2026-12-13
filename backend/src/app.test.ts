@@ -5,7 +5,8 @@ import { Prisma } from '@prisma/client'
 import express from 'express'
 import { pinoHttp } from 'pino-http'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { errorHandler, requestLogRedactions } from './app.js'
+import { requestLogRedactions } from './app.js'
+import { errorHandler } from './core/errors/errorHandler.js'
 
 describe('API error handling', () => {
   const app = express()
