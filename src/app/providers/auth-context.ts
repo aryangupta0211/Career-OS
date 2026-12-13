@@ -14,10 +14,11 @@ export interface AuthContextValue {
   provisioning: boolean
   authError: string
   provisioningError: string
+  provisioningErrorCode?: string
   dataMode: 'demo' | 'api'
   signUp: (name: string, email: string, password: string) => Promise<void>
   signIn: (email: string, password: string) => Promise<void>
-  signInWithGoogle?: () => Promise<void>
+  signInWithGoogle?: (nextPath?: string) => Promise<void>
   verifyOtp?: (email: string, token: string) => Promise<void>
   resendVerificationEmail?: (email: string) => Promise<void>
   requestPasswordReset: (email: string) => Promise<void>
