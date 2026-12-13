@@ -12,7 +12,7 @@
     "prisma:validate": "prisma validate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:migrate:deploy": "prisma migrate deploy",
-    "db:check": "tsx src/db/check-connection.ts"
+    "db:check": "tsx src/core/database/check-connection.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",

@@ -1,8 +1,8 @@
 import { app } from './app.js'
-import { config } from './config.js'
-import { disconnectPrismaClient, getPrismaClient } from './db/client.js'
-import { setDatabaseStatus } from './db/status.js'
-import { getStorageProviderDiagnostic } from './vault/storage.js'
+import { config } from './core/config/config.js'
+import { disconnectPrismaClient, getPrismaClient } from './core/database/client.js'
+import { setDatabaseStatus } from './core/database/status.js'
+import { getStorageProviderDiagnostic } from './features/vault/storage.js'
 
 async function startServer() {
   try {

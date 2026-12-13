@@ -1,10 +1,12 @@
 import { once } from 'node:events'
 import type { AddressInfo } from 'node:net'
+import { Writable } from 'node:stream'
 import { Prisma } from '@prisma/client'
 import express from 'express'
 import { pinoHttp } from 'pino-http'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { errorHandler } from './app.js'
+import { requestLogRedactions } from './app.js'
+import { errorHandler } from './core/errors/errorHandler.js'
 
 describe('API error handling', () => {
   const app = express()
@@ -93,5 +95,36 @@ describe('API error handling', () => {
     expect(response.status).toBe(500)
     expect(body).toContain('unexpected server error')
     expect(body).not.toContain('Sensitive database detail')
+  })
+
+  it('redacts request URLs and credentials from HTTP logs', async () => {
+    const logLines: string[] = []
+    const logStream = new Writable({
+      write(chunk, _encoding, callback) {
+        logLines.push(chunk.toString())
+        callback()
+      },
+    })
+    const loggingApp = express()
+    loggingApp.use(pinoHttp({ redact: requestLogRedactions }, logStream))
+    loggingApp.get('/vault', (_request, response) => response.send('ok'))
+
+    const loggingServer = loggingApp.listen(0)
+    await once(loggingServer, 'listening')
+    const address = loggingServer.address() as AddressInfo
+    try {
+      const response = await fetch(`http://127.0.0.1:${address.port}/vault?token=unit-test-token&access_token=another-test-token`, {
+        headers: { Authorization: 'Bearer header-test-token' },
+      })
+      expect(response.status).toBe(200)
+      await response.text()
+    } finally {
+      loggingServer.close()
+      await once(loggingServer, 'close')
+    }
+
+    expect(logLines.join('')).not.toContain('unit-test-token')
+    expect(logLines.join('')).not.toContain('another-test-token')
+    expect(logLines.join('')).not.toContain('header-test-token')
   })
 })
