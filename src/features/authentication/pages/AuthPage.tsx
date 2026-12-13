@@ -1,8 +1,9 @@
-import { useState, useRef, type FormEvent, type ChangeEvent, type KeyboardEvent, type ClipboardEvent } from 'react'
+import { useEffect, useState, useRef, type FormEvent, type ChangeEvent, type KeyboardEvent, type ClipboardEvent } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { Eye, EyeOff, Sparkles, Check, ArrowLeft, AlertCircle, CheckCircle2 } from 'lucide-react'
 import { useAuth } from '../../../app/providers/auth-context'
 import { isSupabaseConfigured } from '../../../shared/api/supabase'
+import { safeWorkspaceReturnPath as safePath } from '../../../shared/auth/safeReturnPath'
 
 type AuthPageKind = 'login' | 'signup' | 'forgot-password' | 'recovery' | 'confirm'
 
@@ -14,38 +15,10 @@ const headings: Record<AuthPageKind, { title: string; subtitle: string }> = {
   confirm: { title: 'Check your email', subtitle: "We've sent a 6-digit verification code to your email" },
 }
 
-const workspaceRoutes = new Set([
-  '/dashboard',
-  '/applications',
-  '/companies',
-  '/contacts',
-  '/tasks',
-  '/calendar',
-  '/settings',
-  '/profile',
-  '/vault',
-  '/vault/resumes',
-  '/vault/jobs',
-  '/vault/all',
-  '/vault/trash',
-  '/vault/matcher',
-])
-
 export function safeWorkspaceReturnPath(state: unknown): string {
-  const fallback = '/dashboard'
-  if (typeof state !== 'object' || state === null || !('from' in state)) return fallback
-  const from = state.from
-  if (typeof from !== 'string' || !from.startsWith('/') || from.startsWith('//') || from.includes('\\')) {
-    return fallback
-  }
-
-  try {
-    const url = new URL(from, 'https://careeros.invalid')
-    if (url.origin !== 'https://careeros.invalid' || !workspaceRoutes.has(url.pathname)) return fallback
-    return `${url.pathname}${url.search}${url.hash}`
-  } catch {
-    return fallback
-  }
+  return typeof state === 'object' && state !== null && 'from' in state
+    ? safePath(state.from)
+    : '/dashboard'
 }
 
 function calculatePasswordStrength(password: string): { score: number; label: string; color: string } {
@@ -98,6 +71,7 @@ export function AuthPage({ page }: { page: AuthPageKind }) {
   const [passwordValue, setPasswordValue] = useState('')
   const [rememberMe, setRememberMe] = useState(true)
   const [agreeTerms, setAgreeTerms] = useState(true)
+  const oauthRedirected = useRef(false)
 
   // 6-digit verification code state
   const [otpCode, setOtpCode] = useState(['', '', '', '', '', ''])
@@ -105,6 +79,28 @@ export function AuthPage({ page }: { page: AuthPageKind }) {
   const confirmEmail = searchParams.get('email') || (typeof location.state === 'object' && location.state !== null && 'email' in location.state ? String(location.state.email) : 'your email')
 
   const passwordStrength = calculatePasswordStrength(passwordValue)
+  const isOAuthCallback = page === 'confirm' && searchParams.has('next')
+  const oauthDestination = safePath(searchParams.get('next'))
+
+  useEffect(() => {
+    if (!isOAuthCallback || oauthRedirected.current || auth.loading || auth.provisioning) return
+    if (auth.authError) {
+      setError(auth.authError)
+      return
+    }
+    if (auth.provisioningError) {
+      setError(auth.provisioningError)
+      return
+    }
+    if (!auth.session) {
+      setError('Google sign-in was not completed. Please try again.')
+      return
+    }
+    // API mode must complete the existing verified-identity provisioning first.
+    if (auth.dataMode === 'api' && !auth.user) return
+    oauthRedirected.current = true
+    navigate(oauthDestination, { replace: true })
+  }, [auth.authError, auth.dataMode, auth.loading, auth.provisioning, auth.provisioningError, auth.session, auth.user, isOAuthCallback, navigate, oauthDestination])
 
   const handleOtpChange = (index: number, value: string) => {
     const digit = value.replace(/\D/g, '').slice(-1)
@@ -189,7 +185,7 @@ export function AuthPage({ page }: { page: AuthPageKind }) {
     setBusy(true)
     try {
       if (auth.signInWithGoogle) {
-        await auth.signInWithGoogle()
+        await auth.signInWithGoogle(safeWorkspaceReturnPath(location.state))
       } else {
         throw new Error('Google OAuth is not configured in this environment.')
       }
@@ -309,7 +305,21 @@ export function AuthPage({ page }: { page: AuthPageKind }) {
         )}
 
         {/* 6-Digit OTP View for Confirm Page */}
-        {isConfirmPage ? (
+        {isOAuthCallback ? (
+          <div className="auth-form space-y-5" role={error ? 'alert' : 'status'}>
+            {error ? (
+              <div className="auth-error flex items-center gap-2 p-3 bg-red-500/10 border border-red-500/25 rounded-xl text-xs text-red-400">
+                <AlertCircle size={15} className="shrink-0" /><span>{error}</span>
+              </div>
+            ) : (
+              <div className="auth-message flex items-center gap-2 p-3 bg-[#141420] border border-[#292936] rounded-xl text-xs text-[#D4D4D8]">
+                <div className="w-3.5 h-3.5 border-2 border-[#A78BFA] border-t-transparent rounded-full animate-spin" />
+                <span>{auth.loading ? 'Completing Google sign-in…' : auth.provisioning ? 'Preparing your workspace…' : 'Opening your workspace…'}</span>
+              </div>
+            )}
+            {error && <Link to="/auth/login" className="button button-primary auth-submit w-full block text-center py-2.5 bg-[#885CF6] text-white rounded-xl text-sm font-medium">Return to sign in</Link>}
+          </div>
+        ) : isConfirmPage ? (
           <form onSubmit={submit} className="auth-form space-y-5">
             <div className="flex justify-between items-center gap-2 my-4">
               {otpCode.map((digit, index) => (

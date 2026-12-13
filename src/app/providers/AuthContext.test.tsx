@@ -30,6 +30,7 @@ vi.mock('../../shared/api/supabase', () => ({
 import { AuthProvider } from './AuthProvider'
 import { useAuth } from './auth-context'
 import { AuthPage, safeWorkspaceReturnPath } from '../../features/authentication/pages/AuthPage'
+import { safeWorkspaceReturnPath as safePath } from '../../shared/auth/safeReturnPath'
 
 const testSession = {
   access_token: 'unit-test-access-token',
@@ -70,6 +71,7 @@ function renderAuth(initialPath: string, initialState?: { from: string }) {
           <Routes>
             <Route path="/auth/signup" element={<AuthPage page="signup" />} />
             <Route path="/auth/login" element={<AuthPage page="login" />} />
+            <Route path="/auth/confirm" element={<AuthPage page="confirm" />} />
             <Route path="/dashboard" element={<SessionView />} />
             <Route path="/applications" element={<SessionView />} />
             <Route path="/" element={<SessionView />} />
@@ -184,6 +186,12 @@ describe('Supabase AuthProvider session flows', () => {
       options: { redirectTo: `${window.location.origin}/auth/confirm?next=%2Fapplications` },
     }))
   })
+
+  it('completes an OAuth callback only after a restored session and routes safely', async () => {
+    mocks.session = testSession
+    renderAuth('/auth/confirm?next=%2Fapplications')
+    expect((await screen.findByTestId('session-path')).textContent).toBe('/applications')
+  })
 })
 
 describe('safe workspace return path', () => {
@@ -194,5 +202,7 @@ describe('safe workspace return path', () => {
     expect(safeWorkspaceReturnPath({ from: '/auth/login' })).toBe('/dashboard')
     expect(safeWorkspaceReturnPath({ from: '/' })).toBe('/dashboard')
     expect(safeWorkspaceReturnPath({ from: '/unknown' })).toBe('/dashboard')
+    expect(safePath('/applications?stage=Interview#today')).toBe('/applications?stage=Interview#today')
+    expect(safePath('/\\attacker.example')).toBe('/dashboard')
   })
 })

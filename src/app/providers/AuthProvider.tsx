@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { getDataMode, getSupabaseClient, isSupabaseConfigured } from '../../shared/api/supabase'
 import { apiErrorCode, apiErrorMessage, readJsonBody } from '../../shared/api/api'
 import { AuthContext, type ApplicationUser, type AuthContextValue } from './auth-context'
+import { safeWorkspaceReturnPath } from '../../shared/auth/safeReturnPath'
 
 function messageOf(error: unknown) {
   return error instanceof Error ? error.message : 'Something went wrong. Please try again.'
@@ -135,9 +136,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { error } = await client.auth.signInWithPassword({ email, password })
       if (error) throw error
     },
-    signInWithGoogle: async (nextPath = '/') => {
+    signInWithGoogle: async (nextPath = '/dashboard') => {
       const client = await getSupabaseClient()
-      const safeNext = nextPath.startsWith('/') && !nextPath.startsWith('//') ? nextPath : '/'
+      const safeNext = safeWorkspaceReturnPath(nextPath)
       const { error } = await client.auth.signInWithOAuth({
         provider: 'google',
         options: { redirectTo: `${window.location.origin}/auth/confirm?next=${encodeURIComponent(safeNext)}` },
