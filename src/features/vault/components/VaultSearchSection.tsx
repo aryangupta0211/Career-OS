@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Search, FileText, Building2, Briefcase } from 'lucide-react'
+import { Select } from '../../../shared/components/ui'
 import { intelligenceApi } from '../../career-intelligence/api/intelligenceApi'
 import { vaultApi } from '../api/vaultApi'
 import type { DocumentSearchResultItem } from '../../career-intelligence/lib/types'
@@ -82,20 +83,22 @@ export function VaultSearchSection() {
           />
         </div>
 
-        <select
+        <Select
+          size="sm"
+          aria-label="Filter search by category"
           value={category}
           onChange={(e) => setCategory(e.target.value)}
-          className="vault-input"
-          style={{ width: '160px', height: '36px', fontSize: '12px' }}
-        >
-          <option value="ALL">All Categories</option>
-          <option value="RESUME">Resumes</option>
-          <option value="JOB_DESCRIPTION">Job Descriptions</option>
-          <option value="COVER_LETTER">Cover Letters</option>
-          <option value="PORTFOLIO">Portfolio</option>
-          <option value="CERTIFICATE">Certificates</option>
-          <option value="SUPPORTING_DOCUMENT">Supporting Docs</option>
-        </select>
+          containerClassName="w-[170px]"
+          options={[
+            { value: 'ALL', label: 'All Categories' },
+            { value: 'RESUME', label: 'Resumes' },
+            { value: 'JOB_DESCRIPTION', label: 'Job Descriptions' },
+            { value: 'COVER_LETTER', label: 'Cover Letters' },
+            { value: 'PORTFOLIO', label: 'Portfolio' },
+            { value: 'CERTIFICATE', label: 'Certificates' },
+            { value: 'SUPPORTING_DOCUMENT', label: 'Supporting Docs' },
+          ]}
+        />
       </div>
 
       {/* Results Dropdown / Container */}

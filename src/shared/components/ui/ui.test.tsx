@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   Button, Input, Badge, Card, Switch, Avatar,
-  Tabs, StatCard, SearchInput
+  Tabs, StatCard, SearchInput, Select
 } from './index'
 
 describe('CareerOS UI Component Library', () => {
@@ -164,6 +164,56 @@ describe('CareerOS UI Component Library', () => {
 
       await user.click(screen.getByRole('tab', { name: /Active/ }))
       expect(onChange).toHaveBeenCalledWith('active')
+    })
+  })
+
+  describe('Select', () => {
+    it('opens listbox, supports keyboard selection, and ignores disabled options', async () => {
+      const user = userEvent.setup()
+      const handleChange = vi.fn()
+      render(
+        <Select
+          label="Stage"
+          defaultValue="Applied"
+          onChange={handleChange}
+          options={[
+            { value: 'Saved', label: 'Wishlist' },
+            { value: 'Applied', label: 'Applied' },
+            { value: 'Offer', label: 'Offer', disabled: true },
+            { value: 'Interview', label: 'Interview' },
+          ]}
+        />,
+      )
+
+      const trigger = screen.getByRole('combobox', { name: 'Stage' })
+      expect(trigger.textContent).toContain('Applied')
+
+      await user.click(trigger)
+      const listbox = screen.getByRole('listbox', { name: 'Stage' })
+      expect(listbox).toBeTruthy()
+      expect(screen.getByRole('option', { name: 'Offer' }).getAttribute('aria-disabled')).toBe('true')
+
+      await user.keyboard('{ArrowDown}{Enter}')
+      expect(handleChange).toHaveBeenCalledWith(expect.objectContaining({ target: expect.objectContaining({ value: 'Interview' }) }))
+      expect(trigger.textContent).toContain('Interview')
+    })
+
+    it('renders error state and hidden form value when name is provided', () => {
+      const { container } = render(
+        <Select
+          name="priority"
+          label="Priority"
+          defaultValue="High"
+          error="Priority is required"
+          options={[
+            { value: 'Low', label: 'Low' },
+            { value: 'High', label: 'High' },
+          ]}
+        />,
+      )
+      expect(screen.getByText('Priority is required')).toBeTruthy()
+      const hidden = container.querySelector('input[type="hidden"][name="priority"]') as HTMLInputElement
+      expect(hidden.value).toBe('High')
     })
   })
 })

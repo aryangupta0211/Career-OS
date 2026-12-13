@@ -20,7 +20,6 @@ export const registeredRoutes: RouteCase[] = [
   { path: '/contacts', label: 'Contacts', heading: /^Contacts$/i, access: 'demo-workspace' },
   { path: '/tasks', label: 'Tasks', heading: /Tasks & follow-ups/i, access: 'demo-workspace' },
   { path: '/calendar', label: 'Calendar', heading: /^Calendar$/i, access: 'demo-workspace' },
-  { path: '/planner', label: 'Career Planner', heading: /^Career Planner$/i, access: 'demo-workspace' },
   { path: '/settings', label: 'Settings', heading: /^Settings$/i, access: 'demo-workspace' },
   { path: '/profile', label: 'Profile', heading: /^My profile$/i, access: 'demo-workspace' },
   { path: '/vault', label: 'Vault overview', heading: /Career Document Vault/i, access: 'demo-workspace' },

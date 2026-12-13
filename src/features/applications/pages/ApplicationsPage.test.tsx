@@ -70,7 +70,8 @@ describe('ApplicationsPage', () => {
   it('opens the list view and updates an application stage from its row', () => {
     renderPage()
     fireEvent.click(within(screen.getByRole('group', { name: 'Application view' })).getByRole('button', { name: 'List' }))
-    fireEvent.change(screen.getByRole('combobox', { name: 'Stage for Senior Product Designer' }), { target: { value: 'Offer' } })
+    fireEvent.click(screen.getByRole('combobox', { name: 'Stage for Senior Product Designer' }))
+    fireEvent.mouseDown(screen.getByRole('option', { name: 'Offer' }))
 
     expect(updateRecord).toHaveBeenCalledWith(
       'application',

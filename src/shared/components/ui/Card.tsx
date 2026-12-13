@@ -49,7 +49,7 @@ export function CardTitle({
   ...props
 }: HTMLAttributes<HTMLHeadingElement>) {
   return (
-    <h3 className={`text-base font-bold text-[#F5F3FF] tracking-tight ${className}`} {...props}>
+    <h3 className={`text-base font-bold text-[var(--ink)] tracking-tight ${className}`} {...props}>
       {children}
     </h3>
   )
@@ -61,7 +61,7 @@ export function CardDescription({
   ...props
 }: HTMLAttributes<HTMLParagraphElement>) {
   return (
-    <p className={`text-xs text-[#A1A1AA] ${className}`} {...props}>
+    <p className={`text-xs text-[var(--muted)] ${className}`} {...props}>
       {children}
     </p>
   )
@@ -85,7 +85,7 @@ export function CardFooter({
   ...props
 }: HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={`p-5 pt-3 border-t border-[#292936] flex items-center justify-between ${className}`} {...props}>
+    <div className={`p-5 pt-3 border-t border-[var(--line)] flex items-center justify-between ${className}`} {...props}>
       {children}
     </div>
   )

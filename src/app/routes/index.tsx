@@ -12,7 +12,6 @@ const ApplicationsPage = lazy(() => import('../../features/applications').then((
 const CompaniesPage = lazy(() => import('../../features/companies').then((module) => ({ default: module.CompaniesPage })))
 const ContactsPage = lazy(() => import('../../features/contacts').then((module) => ({ default: module.ContactsPage })))
 const TasksPage = lazy(() => import('../../features/tasks').then((module) => ({ default: module.TasksPage })))
-const PlannerPage = lazy(() => import('../../features/planner').then((module) => ({ default: module.PlannerPage })))
 const CalendarPage = lazy(() => import('../../features/calendar').then((module) => ({ default: module.CalendarPage })))
 const SettingsPage = lazy(() => import('../../features/settings').then((module) => ({ default: module.SettingsPage })))
 const ProfilePage = lazy(() => import('../../features/profile').then((module) => ({ default: module.ProfilePage })))
@@ -48,7 +47,6 @@ export function AppRoutes() {
           <Route path="contacts" element={<ContactsPage />} />
           <Route path="tasks" element={<TasksPage />} />
           <Route path="calendar" element={<CalendarPage />} />
-          <Route path="planner" element={<PlannerPage />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="profile" element={<ProfilePage />} />
           <Route path="vault" element={<VaultPage />} />

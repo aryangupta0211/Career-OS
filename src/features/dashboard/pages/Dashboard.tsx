@@ -78,10 +78,10 @@ export function Dashboard() {
       {/* Welcome Row with Greeting and + Add Application action */}
       <section className="welcome-row flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-bold text-[var(--ink)] tracking-tight">
             {greeting}, {greetingName}
           </h1>
-          <p className="welcome-subtitle text-xs sm:text-sm text-[#A1A1AA] mt-1">
+          <p className="welcome-subtitle text-xs sm:text-sm text-[var(--muted)] mt-1">
             {greeting}, {greetingName}. Here&apos;s what&apos;s happening with your career today.
           </p>
         </div>
@@ -100,22 +100,22 @@ export function Dashboard() {
         <button
           type="button"
           onClick={() => navigate('/applications')}
-          className="w-full p-5 rounded-2xl bg-[#10101A] border border-[#1E1E2C] hover:border-[#2C2C40] transition-all cursor-pointer flex flex-col justify-between relative overflow-hidden group shadow-lg text-left"
+          className="w-full p-5 rounded-2xl bg-[var(--page-secondary)] border border-[var(--line)] hover:border-[var(--muted)] transition-all cursor-pointer flex flex-col justify-between relative overflow-hidden group shadow-lg text-left"
         >
-          <div className="flex items-center justify-between text-xs text-[#A1A1AA] font-medium">
+          <div className="flex items-center justify-between text-xs text-[var(--muted)] font-medium">
             <span>Total Applications</span>
-            <span className="p-1.5 rounded-lg bg-[#171726] text-[#885CF6]">
+            <span className="p-1.5 rounded-lg bg-[var(--surface-muted)] text-[#885CF6]">
               <BriefcaseBusiness size={15} />
             </span>
           </div>
           <div className="flex items-baseline gap-3 my-2">
-            <span className="text-3xl font-extrabold text-white">
+            <span className="text-3xl font-extrabold text-[var(--ink)]">
               {data.applications.length}
             </span>
-            <span className="text-[11px] text-[#A1A1AA]">tracked</span>
+            <span className="text-[11px] text-[var(--muted)]">tracked</span>
           </div>
           <div className="flex items-center justify-between mt-2">
-            <span className="text-[11px] text-[#71717A]">All tracked applications</span>
+            <span className="text-[11px] text-[var(--subtle)]">All tracked applications</span>
           </div>
         </button>
 
@@ -123,21 +123,21 @@ export function Dashboard() {
         <button
           type="button"
           onClick={() => navigate('/applications')}
-          className="w-full p-5 rounded-2xl bg-[#10101A] border border-[#1E1E2C] hover:border-[#2C2C40] transition-all cursor-pointer flex flex-col justify-between shadow-lg text-left"
+          className="w-full p-5 rounded-2xl bg-[var(--page-secondary)] border border-[var(--line)] hover:border-[var(--muted)] transition-all cursor-pointer flex flex-col justify-between shadow-lg text-left"
         >
-          <div className="flex items-center justify-between text-xs text-[#A1A1AA] font-medium">
+          <div className="flex items-center justify-between text-xs text-[var(--muted)] font-medium">
             <span>Active Applications</span>
-            <span className="p-1.5 rounded-lg bg-[#171726] text-[#6386F1]">
+            <span className="p-1.5 rounded-lg bg-[var(--surface-muted)] text-[#6386F1]">
               <ArrowRight size={15} />
             </span>
           </div>
           <div className="flex items-baseline gap-3 my-2">
-            <span className="text-3xl font-extrabold text-white">
+            <span className="text-3xl font-extrabold text-[var(--ink)]">
               {activeApplicationsCount}
             </span>
-            <span className="text-xs text-[#71717A]">in progress</span>
+            <span className="text-xs text-[var(--subtle)]">in progress</span>
           </div>
-          <span className="text-[11px] text-[#71717A] mt-2">Saved through interview stages</span>
+          <span className="text-[11px] text-[var(--subtle)] mt-2">Saved through interview stages</span>
         </button>
 
         {/* Metric 3: Interviews Scheduled (Solid Electric Violet Card #885CF6) */}
@@ -164,20 +164,20 @@ export function Dashboard() {
         <button
           type="button"
           onClick={() => navigate('/applications')}
-          className="w-full p-5 rounded-2xl bg-[#10101A] border border-[#1E1E2C] hover:border-[#2C2C40] transition-all cursor-pointer flex flex-col justify-between shadow-lg text-left"
+          className="w-full p-5 rounded-2xl bg-[var(--page-secondary)] border border-[var(--line)] hover:border-[var(--muted)] transition-all cursor-pointer flex flex-col justify-between shadow-lg text-left"
         >
-          <div className="flex items-center justify-between text-xs text-[#A1A1AA] font-medium">
+          <div className="flex items-center justify-between text-xs text-[var(--muted)] font-medium">
             <span>Offers Received</span>
-            <span className="p-1.5 rounded-lg bg-[#171726] text-emerald-400">
+            <span className="p-1.5 rounded-lg bg-[var(--surface-muted)] text-emerald-400">
               <PartyPopper size={15} />
             </span>
           </div>
           <div className="flex items-baseline gap-3 my-2">
-            <span className="text-3xl font-extrabold text-white">
+            <span className="text-3xl font-extrabold text-[var(--ink)]">
               {offersCount}
             </span>
           </div>
-          <span className="text-[11px] text-[#71717A] mt-2">Applications at offer stage</span>
+          <span className="text-[11px] text-[var(--subtle)] mt-2">Applications at offer stage</span>
         </button>
       </section>
 
@@ -186,11 +186,11 @@ export function Dashboard() {
         {/* Left Column (Span 2) */}
         <div className="lg:col-span-2 space-y-6">
           {/* Application Pipeline Kanban Preview */}
-          <article className="p-5 sm:p-6 rounded-2xl bg-[#10101A] border border-[#1E1E2C] shadow-lg">
+          <article className="p-5 sm:p-6 rounded-2xl bg-[var(--page-secondary)] border border-[var(--line)] shadow-lg">
             <div className="flex items-center justify-between mb-5">
               <div className="flex items-center gap-2.5">
-                <h2 className="text-base font-bold text-white tracking-tight">Application Pipeline</h2>
-                <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-[#181828] text-[#C4B5FD] border border-[#26263D]">
+                <h2 className="text-base font-bold text-[var(--ink)] tracking-tight">Application Pipeline</h2>
+                <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-[var(--surface-raised)] text-[#C4B5FD] border border-[var(--line)]">
                   #F5F3FF
                 </span>
               </div>
@@ -206,9 +206,9 @@ export function Dashboard() {
             {/* Kanban Columns Header */}
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-4">
               {pipelineStages.map((stage) => (
-                <div key={stage.stage} className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-[#131320] border border-[#1E1E2C]">
-                  <span className="text-xs font-semibold text-[#D4D4D8]">{stage.label}</span>
-                  <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-[#1C1C2E] text-[#A1A1AA]">
+                <div key={stage.stage} className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-[#131320] border border-[var(--line)]">
+                  <span className="text-xs font-semibold text-[var(--ink)]">{stage.label}</span>
+                  <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-[#1C1C2E] text-[var(--muted)]">
                     {stage.count}
                   </span>
                 </div>
@@ -228,30 +228,30 @@ export function Dashboard() {
                     className="w-full min-w-0 p-3 rounded-xl bg-[#141422] border border-[#222236] hover:border-[#885CF6]/50 transition-all cursor-pointer group text-left"
                   >
                     <div className="flex items-center justify-between mb-2">
-                      <span className="w-5 h-5 rounded bg-[#1C1C2E] border border-[#2A2A40] flex items-center justify-center text-[10px] font-bold text-white">
+                      <span className="w-5 h-5 rounded bg-[#1C1C2E] border border-[#2A2A40] flex items-center justify-center text-[10px] font-bold text-[var(--ink)]">
                         {company.slice(0, 1)}
                       </span>
                       <span className="px-1.5 py-0.5 rounded text-[9px] font-semibold bg-[#885CF6]/20 text-[#C4B5FD]">
                         {application.status === 'Saved' ? 'Wishlist' : application.status}
                       </span>
                     </div>
-                    <div className="text-xs font-bold text-white group-hover:text-[#885CF6] transition-colors truncate">
+                    <div className="text-xs font-bold text-[var(--ink)] group-hover:text-[#885CF6] transition-colors truncate">
                       {application.jobTitle}
                     </div>
-                    <div className="text-[10px] text-[#A1A1AA] mt-2 truncate">{company}</div>
+                    <div className="text-[10px] text-[var(--muted)] mt-2 truncate">{company}</div>
                   </button>
                 )
               })}
               {!data.applications.length && (
-                <p className="col-span-full py-6 text-center text-xs text-[#71717A]">No applications in your pipeline yet.</p>
+                <p className="col-span-full py-6 text-center text-xs text-[var(--subtle)]">No applications in your pipeline yet.</p>
               )}
             </div>
           </article>
 
           {/* Upcoming Interviews Table Card */}
-          <article className="p-5 sm:p-6 rounded-2xl bg-[#10101A] border border-[#1E1E2C] shadow-lg">
+          <article className="p-5 sm:p-6 rounded-2xl bg-[var(--page-secondary)] border border-[var(--line)] shadow-lg">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-base font-bold text-white tracking-tight">Upcoming Interviews</h2>
+              <h2 className="text-base font-bold text-[var(--ink)] tracking-tight">Upcoming Interviews</h2>
               <button
                 onClick={() => navigate('/calendar')}
                 className="text-xs font-semibold text-[#885CF6] hover:text-[#A78BFA] transition-colors flex items-center gap-1"
@@ -265,17 +265,17 @@ export function Dashboard() {
               {upcomingInterviewsList.map((item) => (
                 <div
                   key={item.id}
-                  className="p-3.5 rounded-xl bg-[#131320] border border-[#1E1E2C] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  className="p-3.5 rounded-xl bg-[#131320] border border-[var(--line)] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                 >
                   <div className="flex items-center gap-3">
-                    <span className="w-8 h-8 rounded-lg bg-[#18182A] border border-[#26263E] flex items-center justify-center font-bold text-xs text-white">
+                    <span className="w-8 h-8 rounded-lg bg-[#18182A] border border-[#26263E] flex items-center justify-center font-bold text-xs text-[var(--ink)]">
                       {item.company.slice(0, 1)}
                     </span>
                     <div>
-                      <div className="text-xs font-bold text-white">
-                        {item.company} — <span className="font-medium text-[#D4D4D8]">{item.role}</span>
+                      <div className="text-xs font-bold text-[var(--ink)]">
+                        {item.company} — <span className="font-medium text-[var(--ink)]">{item.role}</span>
                       </div>
-                      <div className="text-[11px] text-[#71717A] mt-0.5">
+                      <div className="text-[11px] text-[var(--subtle)] mt-0.5">
                         {item.title} · {item.time}
                       </div>
                     </div>
@@ -290,7 +290,7 @@ export function Dashboard() {
                 </div>
               ))}
               {!upcomingInterviewsList.length && (
-                <p className="py-6 text-center text-xs text-[#71717A]">No upcoming interviews are scheduled.</p>
+                <p className="py-6 text-center text-xs text-[var(--subtle)]">No upcoming interviews are scheduled.</p>
               )}
             </div>
           </article>
@@ -299,11 +299,11 @@ export function Dashboard() {
         {/* Right Column (Span 1) */}
         <div className="space-y-6">
           {/* Task Deadlines Widget */}
-          <article className="p-5 rounded-2xl bg-[#10101A] border border-[#1E1E2C] shadow-lg">
+          <article className="p-5 rounded-2xl bg-[var(--page-secondary)] border border-[var(--line)] shadow-lg">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
-                <h2 className="text-base font-bold text-white tracking-tight">Task Deadlines</h2>
-                <span className="px-1.5 py-0.2 rounded text-[10px] font-mono bg-[#181828] text-[#A1A1AA] border border-[#26263D]">
+                <h2 className="text-base font-bold text-[var(--ink)] tracking-tight">Task Deadlines</h2>
+                <span className="px-1.5 py-0.2 rounded text-[10px] font-mono bg-[var(--surface-raised)] text-[var(--muted)] border border-[var(--line)]">
                   #F5F3FF
                 </span>
               </div>
@@ -320,7 +320,7 @@ export function Dashboard() {
               {taskDeadlines.map((task) => (
                 <div
                   key={task.id}
-                  className="flex items-start gap-2.5 p-2.5 rounded-xl bg-[#131320] border border-[#1E1E2C]"
+                  className="flex items-start gap-2.5 p-2.5 rounded-xl bg-[#131320] border border-[var(--line)]"
                 >
                   <button
                     type="button"
@@ -335,7 +335,7 @@ export function Dashboard() {
                     <Check size={11} />
                   </button>
                   <div className="flex-1 min-w-0">
-                    <div className={`text-xs font-medium truncate ${task.done ? 'line-through text-[#71717A]' : 'text-white'}`}>
+                    <div className={`text-xs font-medium truncate ${task.done ? 'line-through text-[var(--subtle)]' : 'text-[var(--ink)]'}`}>
                       {task.title}
                     </div>
                     <div className="flex items-center gap-2 mt-1 text-[10px]">
@@ -348,19 +348,19 @@ export function Dashboard() {
                         </span>
                       </span>
                       <span className="text-[#52525B]">·</span>
-                      <span className="text-[#A1A1AA]">Deadline: {task.dueAt}</span>
+                      <span className="text-[var(--muted)]">Deadline: {task.dueAt}</span>
                     </div>
                   </div>
                 </div>
               ))}
               {!taskDeadlines.length && (
-                <p className="py-6 text-center text-xs text-[#71717A]">No open tasks with due dates.</p>
+                <p className="py-6 text-center text-xs text-[var(--subtle)]">No open tasks with due dates.</p>
               )}
             </div>
           </article>
 
           {/* Compact Monthly Calendar (Repaired 7-Column Grid) */}
-          <article className="p-5 rounded-2xl bg-[#10101A] border border-[#1E1E2C] shadow-lg">
+          <article className="p-5 rounded-2xl bg-[var(--page-secondary)] border border-[var(--line)] shadow-lg">
             <MonthlyCalendar
               data={data}
               compact

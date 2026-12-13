@@ -1,5 +1,6 @@
 import { useState, type CSSProperties } from 'react'
 import { AlertCircle, Sparkles } from 'lucide-react'
+import { Select } from '../../../shared/components/ui'
 import { intelligenceApi } from '../../career-intelligence/api/intelligenceApi'
 import { vaultApi } from '../api/vaultApi'
 import { useAuth } from '../../../app/providers/auth-context'
@@ -63,7 +64,15 @@ export function ResumeMatcherPanel() {
   return <section className="resume-matcher-panel">
     <div className="resume-matcher-intro"><span><Sparkles size={18} /></span><div><h2>Resume matcher</h2><p>Compare saved resume versions against an application or pasted job description. Pasted-JD matching uses saved resume skill metadata.</p></div></div>
     <div className="resume-matcher-inputs">
-      <label>Application<select value={applicationId} onChange={(event) => setApplicationId(event.target.value)}><option value="">Choose an application</option>{data.applications.map((application) => <option value={application.id} key={application.id}>{application.jobTitle}</option>)}</select></label>
+      <Select
+        label="Application"
+        value={applicationId}
+        onChange={(event) => setApplicationId(event.target.value)}
+        options={[
+          { value: '', label: 'Choose an application' },
+          ...data.applications.map((application) => ({ value: application.id, label: application.jobTitle })),
+        ]}
+      />
       <label>Or paste job description<textarea rows={7} value={jobDescription} onChange={(event) => setJobDescription(event.target.value)} placeholder="Paste the role description and requirements here..." /></label>
       <button className="button button-primary" type="button" onClick={analyze} disabled={loading}>{loading ? 'Analyzing…' : 'Analyze resumes'}</button>
     </div>

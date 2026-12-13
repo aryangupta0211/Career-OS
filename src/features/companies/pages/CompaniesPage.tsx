@@ -3,6 +3,7 @@ import { format } from 'date-fns'
 import { ArrowUpRight, BriefcaseBusiness, Grid2X2, List, MapPin, Pencil, Plus, Search, X } from 'lucide-react'
 import { useOutletContext } from 'react-router-dom'
 import { RecordDialog } from '../../../shared/components/RecordDialog'
+import { Select } from '../../../shared/components/ui'
 import { getCompanyName } from '../../../shared/data/demo'
 import { useCareerData } from '../../../app/providers/useCareerData'
 import type { AppShellContext, ApplicationStatus, Company } from '../../../shared/types'
@@ -72,8 +73,29 @@ export function CompaniesPage() {
     <div className="networking-toolbar">
       <label className="directory-search"><Search size={15} /><input aria-label="Search companies" placeholder="Search name, location, industry..." value={query} onChange={(event) => setQuery(event.target.value)} /></label>
       <div className="networking-toolbar-actions">
-        <select aria-label="Filter companies by active applications" value={applicationFilter} onChange={(event) => setApplicationFilter(event.target.value)}><option>Any pipeline</option><option>Has active applications</option><option>No active applications</option></select>
-        <select aria-label="Filter companies by tag" value={tagFilter} onChange={(event) => setTagFilter(event.target.value)}><option>All tags</option>{tags.map((tag) => <option key={tag}>{tag}</option>)}</select>
+        <Select
+          size="sm"
+          aria-label="Filter companies by active applications"
+          value={applicationFilter}
+          onChange={(event) => setApplicationFilter(event.target.value)}
+          containerClassName="min-w-[180px]"
+          options={[
+            { value: 'Any pipeline', label: 'Any pipeline' },
+            { value: 'Has active applications', label: 'Has active applications' },
+            { value: 'No active applications', label: 'No active applications' },
+          ]}
+        />
+        <Select
+          size="sm"
+          aria-label="Filter companies by tag"
+          value={tagFilter}
+          onChange={(event) => setTagFilter(event.target.value)}
+          containerClassName="min-w-[130px]"
+          options={[
+            { value: 'All tags', label: 'All tags' },
+            ...tags.map((tag) => ({ value: tag, label: tag })),
+          ]}
+        />
         <div className="applications-view-toggle" role="group" aria-label="Company view">
           <button type="button" aria-pressed={view === 'grid'} className={view === 'grid' ? 'active' : ''} onClick={() => setView('grid')}><Grid2X2 size={15} /> Grid</button>
           <button type="button" aria-pressed={view === 'list'} className={view === 'list' ? 'active' : ''} onClick={() => setView('list')}><List size={15} /> Table</button>
@@ -122,7 +144,7 @@ export function CompaniesPage() {
       <div className="dialog-heading"><div><p className="eyebrow">QUICK CREATE · {getCompanyName(data, quickAdd.companyId)}</p><h2 id="networking-quick-title">Add {quickAdd.type}</h2></div><button type="button" className="icon-button" aria-label="Close" onClick={() => setQuickAdd(null)}><X size={18} /></button></div>
       {quickError && <p className="form-error" role="alert">{quickError}</p>}
       <label>{quickAdd.type === 'application' ? 'Job title' : 'Contact name'}<input autoFocus required aria-invalid={Boolean(quickError)} value={quickTitle} onChange={(event) => { setQuickTitle(event.target.value); setQuickError('') }} /></label>
-      {quickAdd.type === 'application' ? <label>Stage<select value={quickStage} onChange={(event) => setQuickStage(event.target.value as ApplicationStatus)}>{(['Saved', 'Applied', 'Assessment', 'Interview', 'Offer', 'Rejected'] as const).map((stage) => <option key={stage} value={stage}>{stage === 'Saved' ? 'Wishlist' : stage}</option>)}</select></label> : <label>Role / title<input value={quickRole} onChange={(event) => setQuickRole(event.target.value)} /></label>}
+      {quickAdd.type === 'application' ? <Select label="Stage" value={quickStage} onChange={(event) => setQuickStage(event.target.value as ApplicationStatus)} options={(['Saved', 'Applied', 'Assessment', 'Interview', 'Offer', 'Rejected'] as const).map((stage) => ({ value: stage, label: stage === 'Saved' ? 'Wishlist' : stage }))} /> : <label>Role / title<input value={quickRole} onChange={(event) => setQuickRole(event.target.value)} /></label>}
       <div className="dialog-actions"><button type="button" className="button button-secondary" onClick={() => setQuickAdd(null)}>Cancel</button><button type="submit" className="button button-primary">Create</button></div>
     </form></div>}
     {editingId && <RecordDialog type="company" recordId={editingId} onClose={() => setEditingId(null)} />}

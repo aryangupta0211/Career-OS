@@ -20,7 +20,6 @@ const routes = [
   '/contacts',
   '/tasks',
   '/calendar',
-  '/planner',
   '/vault',
   '/settings',
   '/profile',

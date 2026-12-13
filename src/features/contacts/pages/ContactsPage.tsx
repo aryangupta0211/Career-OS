@@ -3,6 +3,7 @@ import { addDays, differenceInCalendarDays, format, isValid, parseISO, startOfTo
 import { ArrowUpRight, CalendarClock, Mail, Pencil, Phone, Plus, Search, Users, X } from 'lucide-react'
 import { useOutletContext } from 'react-router-dom'
 import { RecordDialog } from '../../../shared/components/RecordDialog'
+import { Select } from '../../../shared/components/ui'
 import { getCompanyName } from '../../../shared/data/demo'
 import { useCareerData } from '../../../app/providers/useCareerData'
 import { formatWorkspaceDate } from '../../../shared/lib/workspacePreferences'
@@ -56,9 +57,41 @@ export function ContactsPage() {
     <div className="networking-toolbar">
       <label className="directory-search"><Search size={15} /><input aria-label="Search contacts" placeholder="Search name, role, email..." value={query} onChange={(event) => setQuery(event.target.value)} /></label>
       <div className="networking-toolbar-actions">
-        <select aria-label="Filter contacts by relationship" value={relationshipFilter} onChange={(event) => setRelationshipFilter(event.target.value)}><option>All relationships</option>{relationshipTypes.map((type) => <option key={type}>{type}</option>)}</select>
-        <select aria-label="Filter contacts by company" value={companyFilter} onChange={(event) => setCompanyFilter(event.target.value)}><option>All companies</option>{data.companies.map((company) => <option key={company.id} value={company.id}>{company.name}</option>)}</select>
-        <select aria-label="Filter contacts by last contacted date" value={recentFilter} onChange={(event) => setRecentFilter(event.target.value)}><option>Any contact date</option><option>Never contacted</option><option>Within 7 days</option><option>Within 30 days</option></select>
+        <Select
+          size="sm"
+          aria-label="Filter contacts by relationship"
+          value={relationshipFilter}
+          onChange={(event) => setRelationshipFilter(event.target.value)}
+          containerClassName="min-w-[160px]"
+          options={[
+            { value: 'All relationships', label: 'All relationships' },
+            ...relationshipTypes.map((type) => ({ value: type, label: type })),
+          ]}
+        />
+        <Select
+          size="sm"
+          aria-label="Filter contacts by company"
+          value={companyFilter}
+          onChange={(event) => setCompanyFilter(event.target.value)}
+          containerClassName="min-w-[150px]"
+          options={[
+            { value: 'All companies', label: 'All companies' },
+            ...data.companies.map((company) => ({ value: company.id, label: company.name })),
+          ]}
+        />
+        <Select
+          size="sm"
+          aria-label="Filter contacts by last contacted date"
+          value={recentFilter}
+          onChange={(event) => setRecentFilter(event.target.value)}
+          containerClassName="min-w-[160px]"
+          options={[
+            { value: 'Any contact date', label: 'Any contact date' },
+            { value: 'Never contacted', label: 'Never contacted' },
+            { value: 'Within 7 days', label: 'Within 7 days' },
+            { value: 'Within 30 days', label: 'Within 30 days' },
+          ]}
+        />
       </div>
     </div>
     <div className="networking-contact-grid">{contacts.map((contact) => <article className="networking-contact-card" key={contact.id}>

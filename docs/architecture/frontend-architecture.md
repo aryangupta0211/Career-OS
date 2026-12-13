@@ -10,7 +10,9 @@ The frontend (`src/`) is organized into three layers:
 
 ## `src/features/` (Business Capabilities)
 Each business domain owns its pages, feature-specific components, API clients, utilities, and unit/component tests, exposed via `index.ts`:
-- `applications/`, `authentication/`, `calendar/`, `career-intelligence/`, `companies/`, `contacts/`, `dashboard/`, `design-system/`, `landing/`, `planner/`, `profile/`, `settings/`, `tasks/`, `vault/`.
+- `applications/`, `authentication/`, `calendar/`, `career-intelligence/`, `companies/`, `contacts/`, `dashboard/`, `design-system/`, `landing/`, `profile/`, `settings/`, `tasks/`, `vault/`.
+
+> Note: Career Planner was removed as a standalone feature; task and milestone planning live directly in `tasks/` and `calendar/`.
 
 ## `src/shared/` (Cross-Feature Primitives)
 - `components/ui/`: Reusable design-system primitives (`Button`, `Card`, `Dialog`, `Input`, `Select`, etc.).

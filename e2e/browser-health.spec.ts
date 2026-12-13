@@ -1,7 +1,7 @@
 import { test, expect } from './fixtures/isolated-test'
 
 test('core routes have no browser exceptions or unexpected local HTTP errors', async ({ page, browserDiagnostics }, testInfo) => {
-  const routes = ['/', '/auth/login', '/dashboard', '/applications', '/companies', '/contacts', '/tasks', '/calendar', '/planner', '/vault', '/settings', '/profile']
+  const routes = ['/', '/auth/login', '/dashboard', '/applications', '/companies', '/contacts', '/tasks', '/calendar', '/vault', '/settings', '/profile']
 
   for (const route of routes) {
     await page.goto(route, { waitUntil: 'domcontentloaded' })

@@ -21,7 +21,6 @@ const workspaceRoutes = new Set([
   '/contacts',
   '/tasks',
   '/calendar',
-  '/planner',
   '/settings',
   '/profile',
   '/vault',

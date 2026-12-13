@@ -13,7 +13,6 @@ export const ROUTE_PATHS = {
   contacts: '/contacts',
   tasks: '/tasks',
   calendar: '/calendar',
-  planner: '/planner',
   settings: '/settings',
   profile: '/profile',
   vault: '/vault',

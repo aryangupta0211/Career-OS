@@ -33,7 +33,7 @@ export function Switch({
           {...props}
         />
         <div className={`w-11 h-6 rounded-full transition-colors duration-200 border
-          ${checked ? 'bg-[#885CF6] border-[#885CF6] shadow-[0_0_12px_rgba(136,92,246,0.5)]' : 'bg-[#171722] border-[#292936]'}`}
+          ${checked ? 'bg-[var(--accent)] border-[var(--accent)] shadow-[0_0_12px_rgba(136,92,246,0.5)]' : 'bg-[var(--surface-muted)] border-[var(--line)]'}`}
         >
           <div
             className={`w-4 h-4 mt-0.5 ml-0.5 rounded-full bg-white transition-transform duration-200 shadow-sm
@@ -43,8 +43,8 @@ export function Switch({
       </div>
       {(label || description) && (
         <div className="flex flex-col text-left">
-          {label && <span className="text-sm font-semibold text-[#F5F3FF]">{label}</span>}
-          {description && <span className="text-xs text-[#A1A1AA]">{description}</span>}
+          {label && <span className="text-sm font-semibold text-[var(--ink)]">{label}</span>}
+          {description && <span className="text-xs text-[var(--muted)]">{description}</span>}
         </div>
       )}
     </label>

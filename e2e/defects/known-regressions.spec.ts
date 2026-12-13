@@ -53,11 +53,3 @@ test('past interview events do not appear in the upcoming-interviews list', asyn
 
   await expect(page.getByText('E2E past interview')).toHaveCount(0)
 })
-
-test('planner is transparent that milestones are unsupported and keeps task creation distinct', async ({ page }) => {
-  await page.goto('/planner')
-  await expect(page.getByRole('heading', { name: 'Milestone tracking is not available yet' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Add Milestone' })).toHaveCount(0)
-  await page.getByRole('button', { name: 'Add Task', exact: true }).first().click()
-  await expect(page.getByRole('dialog', { name: 'Add Task' })).toBeVisible()
-})

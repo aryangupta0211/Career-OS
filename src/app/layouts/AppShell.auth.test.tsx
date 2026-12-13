@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DemoCareerDataProvider } from '../providers/CareerData'
@@ -138,5 +138,17 @@ describe('AppShell authentication menu', () => {
     expect(screen.getAllByRole('menu')).toHaveLength(1)
     fireEvent.pointerDown(document.body)
     expect(screen.queryByRole('menu')).toBeNull()
+  })
+
+  it('renders the simplified sidebar without Personal workspace or Career Planner', () => {
+    renderShell(authValue())
+    expect(screen.queryByText('Personal workspace')).toBeNull()
+    expect(screen.queryByText('Demo workspace')).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Career Planner' })).toBeNull()
+    expect(screen.getByText('Main')).toBeTruthy()
+    expect(screen.getByText('Preferences')).toBeTruthy()
+    const mainNav = screen.getByRole('navigation', { name: 'Main navigation' })
+    expect(within(mainNav).getByRole('link', { name: 'Overview' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Settings' })).toBeTruthy()
   })
 })

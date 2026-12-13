@@ -6,6 +6,7 @@ import { getCompanyName } from '../../../shared/data/demo'
 import { useCareerData } from '../../../app/providers/useCareerData'
 import type { AppShellContext } from '../../../shared/types'
 import { RecordDialog } from '../../../shared/components/RecordDialog'
+import { Select } from '../../../shared/components/ui'
 import { taskDueDateLabel } from '../utils/taskDueDate'
 
 export function TasksPage() {
@@ -36,7 +37,11 @@ export function TasksPage() {
   return <section className="directory-page">
     <div className="page-title-row"><div><p className="eyebrow">STAY ON TRACK</p><h1>Tasks & follow-ups</h1><p className="page-description">A manageable list of thoughtful next steps.</p></div><button className="button button-primary" onClick={() => openAdd('task')}><Plus size={16} /> Add task</button></div>
     <div className="tasks-layout">
-      <div className="panel task-board"><PanelTitle title="To do" count={open.length} /><div className="task-board-filters"><select aria-label="Filter tasks by date" value={timeFilter} onChange={(event) => setTimeFilter(event.target.value)}><option>All open</option><option>Overdue</option><option>Today</option><option>This Week</option><option>Later</option></select><select aria-label="Filter tasks by priority" value={priorityFilter} onChange={(event) => setPriorityFilter(event.target.value)}><option>All priorities</option><option>High</option><option>Medium</option><option>Low</option></select><select aria-label="Filter tasks by application" value={applicationFilter} onChange={(event) => setApplicationFilter(event.target.value)}><option>All applications</option>{data.applications.map((application) => <option key={application.id} value={application.id}>{application.jobTitle}</option>)}</select></div><div className="full-task-list">{visibleOpen.map((task) => {
+      <div className="panel task-board"><PanelTitle title="To do" count={open.length} /><div className="task-board-filters">
+        <Select size="sm" aria-label="Filter tasks by date" value={timeFilter} onChange={(event) => setTimeFilter(event.target.value)} containerClassName="min-w-[125px]" options={['All open', 'Overdue', 'Today', 'This Week', 'Later'].map((v) => ({ value: v, label: v }))} />
+        <Select size="sm" aria-label="Filter tasks by priority" value={priorityFilter} onChange={(event) => setPriorityFilter(event.target.value)} containerClassName="min-w-[130px]" options={['All priorities', 'High', 'Medium', 'Low'].map((v) => ({ value: v, label: v }))} />
+        <Select size="sm" aria-label="Filter tasks by application" value={applicationFilter} onChange={(event) => setApplicationFilter(event.target.value)} containerClassName="min-w-[160px]" options={[{ value: 'All applications', label: 'All applications' }, ...data.applications.map((application) => ({ value: application.id, label: application.jobTitle }))]} />
+      </div><div className="full-task-list">{visibleOpen.map((task) => {
         const overdue = isBefore(parseISO(task.dueAt), today)
         return <div className="full-task-row" key={task.id}><button className="task-check" aria-label="Mark task complete" onClick={() => toggleTask(task.id)}><Check size={12} /></button><div className="full-task-copy"><strong>{task.title}</strong><span>{getCompanyName(data, task.companyId)}</span></div><span className={`priority priority-${task.priority.toLowerCase()}`}>{task.priority}</span><time className={overdue ? 'overdue-date' : ''}>{overdue ? 'Overdue' : taskDueDateLabel(task.dueAt)}</time><button className="row-delete-button" aria-label={`Edit task ${task.title}`} onClick={() => setEditing(task.id)}><Pencil size={14} /></button><button className="row-delete-button" aria-label={`Delete ${task.title}`} onClick={() => handleDelete(task.id)}><Trash2 size={14} /></button></div>
       })}{!visibleOpen.length && <DirectoryEmpty text={open.length ? 'No tasks match these filters.' : 'Nothing on your list. You’re all caught up.'} />}</div></div>

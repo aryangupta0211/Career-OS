@@ -26,13 +26,13 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(({
   return (
     <div className={`flex flex-col gap-1.5 w-full text-left ${containerClassName}`}>
       {label && (
-        <label htmlFor={inputId} className="text-xs font-semibold text-[#A1A1AA] select-none">
+        <label htmlFor={inputId} className="text-xs font-semibold text-[var(--muted)] select-none">
           {label}
         </label>
       )}
       <div className="relative flex items-center w-full">
         {leftIcon && (
-          <div className="absolute left-3 flex items-center pointer-events-none text-[#71717A]">
+          <div className="absolute left-3 flex items-center pointer-events-none text-[var(--subtle)]">
             {leftIcon}
           </div>
         )}
@@ -40,16 +40,16 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(({
           ref={ref}
           id={inputId}
           disabled={disabled}
-          className={`w-full h-10 px-3.5 ${leftIcon ? 'pl-9' : ''} ${rightIcon ? 'pr-9' : ''} bg-[#10101A] border rounded-lg text-sm text-[#F5F3FF] placeholder-[#71717A] transition-all duration-200 outline-none
+          className={`w-full h-10 px-3.5 ${leftIcon ? 'pl-9' : ''} ${rightIcon ? 'pr-9' : ''} bg-[var(--surface)] border rounded-lg text-sm text-[var(--ink)] placeholder-[var(--subtle)] transition-all duration-200 outline-none
             ${error
               ? 'border-[#EF4444] focus:border-[#EF4444] focus:ring-2 focus:ring-[#EF4444]/25'
-              : 'border-[#292936] focus:border-[#885CF6] focus:ring-2 focus:ring-[#885CF6]/30 hover:border-[#3D3D4E]'
+              : 'border-[var(--line)] focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--focus)] hover:border-[var(--muted)]'
             }
-            disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-[#0B0B12] ${className}`}
+            disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-[var(--surface-muted)] ${className}`}
           {...props}
         />
         {rightIcon && (
-          <div className="absolute right-3 flex items-center text-[#71717A]">
+          <div className="absolute right-3 flex items-center text-[var(--subtle)]">
             {rightIcon}
           </div>
         )}

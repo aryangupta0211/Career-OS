@@ -15,6 +15,8 @@
         const theme = localStorage.getItem('careeros-theme-v1')
         if (theme === 'light') {
           document.documentElement.dataset.theme = 'light'
+        } else if (theme === 'system') {
+          document.documentElement.dataset.theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
         } else {
           document.documentElement.dataset.theme = 'dark'
         }

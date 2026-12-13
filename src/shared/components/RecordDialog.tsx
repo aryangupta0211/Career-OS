@@ -11,6 +11,7 @@ import { ApplicationDocumentsTab } from '../../features/applications/components/
 import { CompanySelectWithCreate } from '../../features/companies/components/CompanySelectWithCreate'
 import { ApplicationIntelligenceSection } from '../../features/applications/components/ApplicationIntelligenceSection'
 import { Sparkles } from 'lucide-react'
+import { Select } from './ui'
 
 interface RecordDialogProps {
   type: RecordType
@@ -381,28 +382,26 @@ export function RecordDialog({ type, recordId, initialDate, onClose }: RecordDia
                 }
 
                 if (type === 'application' && field.name === 'resumeReference') {
+                  const resumeOptions = [
+                    { value: '', label: '-- Choose submitted resume version --' },
+                    ...resumeGroups.flatMap((group) =>
+                      group.versions.map((v) => ({
+                        value: `${group.name} (${v.versionLabel})`,
+                        label: `${group.name} — ${v.versionLabel} ${v.isCurrent ? '(Current)' : ''}`,
+                      })),
+                    ),
+                    ...(selectedResumeVersion && !resumeGroups.some((g) => g.versions.some((v) => `${g.name} (${v.versionLabel})` === selectedResumeVersion))
+                      ? [{ value: selectedResumeVersion, label: `${selectedResumeVersion} (Legacy/Custom)` }]
+                      : []),
+                  ]
                   return (
                     <div key={field.name} className="form-field">
-                      <label>
-                        <span>{field.label}</span>
-                        <select
-                          value={selectedResumeVersion}
-                          onChange={(e) => setSelectedResumeVersion(e.target.value)}
-                        >
-                          <option value="">-- Choose submitted resume version --</option>
-                          {resumeGroups.map((group) =>
-                            group.versions.map((v) => (
-                              <option key={v.id} value={`${group.name} (${v.versionLabel})`}>
-                                {group.name} — {v.versionLabel} {v.isCurrent ? '(Current)' : ''}
-                              </option>
-                            ))
-                          )}
-                          {/* Fallback option if custom text already stored */}
-                          {selectedResumeVersion && !resumeGroups.some((g) => g.versions.some((v) => `${g.name} (${v.versionLabel})` === selectedResumeVersion)) && (
-                            <option value={selectedResumeVersion}>{selectedResumeVersion} (Legacy/Custom)</option>
-                          )}
-                        </select>
-                      </label>
+                      <Select
+                        label={field.label}
+                        value={selectedResumeVersion}
+                        onChange={(e) => setSelectedResumeVersion(e.target.value)}
+                        options={resumeOptions}
+                      />
                     </div>
                   )
                 }
@@ -413,8 +412,11 @@ export function RecordDialog({ type, recordId, initialDate, onClose }: RecordDia
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
                         <span style={{ fontSize: '13px', fontWeight: 500 }}>{field.label}</span>
                         {jobDescriptions.length > 0 && (
-                          <select
-                            style={{ fontSize: '11px', padding: '3px 6px', maxWidth: '240px' }}
+                          <Select
+                            size="sm"
+                            aria-label="Copy from saved Vault JD"
+                            containerClassName="w-[240px]"
+                            defaultValue=""
                             onChange={(e) => {
                               const found = jobDescriptions.find((j) => j.id === e.target.value)
                               if (found) {
@@ -422,14 +424,14 @@ export function RecordDialog({ type, recordId, initialDate, onClose }: RecordDia
                                 if (descArea) descArea.value = found.descriptionText || found.responsibilities || ''
                               }
                             }}
-                          >
-                            <option value="">-- Copy from saved Vault JD --</option>
-                            {jobDescriptions.map((j) => (
-                              <option key={j.id} value={j.id}>
-                                {j.title} {j.company?.name ? `(${j.company.name})` : ''}
-                              </option>
-                            ))}
-                          </select>
+                            options={[
+                              { value: '', label: '-- Copy from saved Vault JD --' },
+                              ...jobDescriptions.map((j) => ({
+                                value: j.id,
+                                label: `${j.title}${j.company?.name ? ` (${j.company.name})` : ''}`,
+                              })),
+                            ]}
+                          />
                         )}
                       </div>
                       <textarea
@@ -442,24 +444,34 @@ export function RecordDialog({ type, recordId, initialDate, onClose }: RecordDia
                   )
                 }
 
+                if (field.relation === 'contact' || field.relation === 'application' || field.type === 'select') {
+                  const selectOptions = field.relation === 'contact'
+                    ? [{ value: '', label: 'No contact' }, ...data.contacts.map((contact) => ({ value: contact.id, label: contact.name }))]
+                    : field.relation === 'application'
+                      ? [{ value: '', label: 'No application' }, ...data.applications.map((application) => ({ value: application.id, label: application.jobTitle }))]
+                      : (field.options ?? []).map((option) => ({ value: option, label: option }))
+                  const initialSelectValue = field.type === 'select'
+                    ? String(getRecordField(record, field.name) ?? field.options?.[0] ?? '')
+                    : String(getRecordField(record, field.name) ?? '')
+                  return (
+                    <div className="form-field" key={field.name}>
+                      <Select
+                        name={field.name}
+                        label={`${field.label}${field.required ? ' *' : ''}`}
+                        aria-invalid={Boolean(fieldErrors[field.name])}
+                        aria-describedby={fieldErrors[field.name] ? `error-${type}-${field.name}` : undefined}
+                        defaultValue={initialSelectValue}
+                        options={selectOptions}
+                      />
+                      {fieldErrors[field.name] && <p id={`error-${type}-${field.name}`} className="field-error" role="alert">{fieldErrors[field.name]}</p>}
+                    </div>
+                  )
+                }
+
                 return (
                   <label className={field.type === 'textarea' ? 'form-field full-width' : 'form-field'} key={field.name}>
                     <span>{field.label}{field.required ? ' *' : ''}</span>
-                    {field.relation === 'contact' ? (
-                      <select name={field.name} aria-invalid={Boolean(fieldErrors[field.name])} aria-describedby={fieldErrors[field.name] ? `error-${type}-${field.name}` : undefined} defaultValue={String(getRecordField(record, field.name) ?? '')}>
-                        <option value="">No contact</option>
-                        {data.contacts.map((contact) => <option key={contact.id} value={contact.id}>{contact.name}</option>)}
-                      </select>
-                    ) : field.relation === 'application' ? (
-                      <select name={field.name} aria-invalid={Boolean(fieldErrors[field.name])} aria-describedby={fieldErrors[field.name] ? `error-${type}-${field.name}` : undefined} defaultValue={String(getRecordField(record, field.name) ?? '')}>
-                        <option value="">No application</option>
-                        {data.applications.map((application) => <option key={application.id} value={application.id}>{application.jobTitle}</option>)}
-                      </select>
-                    ) : field.type === 'select' ? (
-                      <select name={field.name} aria-invalid={Boolean(fieldErrors[field.name])} aria-describedby={fieldErrors[field.name] ? `error-${type}-${field.name}` : undefined} defaultValue={String(getRecordField(record, field.name) ?? field.options?.[0] ?? '')}>
-                        {field.options?.map((option) => <option key={option}>{option}</option>)}
-                      </select>
-                    ) : field.type === 'textarea' ? (
+                    {field.type === 'textarea' ? (
                       <textarea name={field.name} aria-invalid={Boolean(fieldErrors[field.name])} aria-describedby={fieldErrors[field.name] ? `error-${type}-${field.name}` : undefined} defaultValue={inputValue(getRecordField(record, field.name), field.type)} />
                     ) : (
                       <input

@@ -4,6 +4,7 @@ import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, BriefcaseBusiness, CalendarD
 import { useOutletContext, useSearchParams } from 'react-router-dom'
 import { ApplicationDocumentsTab } from '../components/ApplicationDocumentsTab'
 import { RecordDialog } from '../../../shared/components/RecordDialog'
+import { Select } from '../../../shared/components/ui'
 import { getCompanyName } from '../../../shared/data/demo'
 import { useCareerData } from '../../../app/providers/useCareerData'
 import { formatWorkspaceDate, readWorkspacePreferences } from '../../../shared/lib/workspacePreferences'
@@ -146,9 +147,17 @@ export function ApplicationsPage() {
     <div className="applications-toolbar">
       <label className="directory-search"><Search size={15} /><input aria-label="Search applications" placeholder="Search role, company, location..." value={query} onChange={(event) => setSearchParams(event.target.value ? { q: event.target.value } : {})} /></label>
       <div className="applications-toolbar-actions">
-        <select aria-label="Filter by application stage" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as ApplicationStatus | 'All')}>
-          <option value="All">All stages</option>{stages.map((stage) => <option key={stage} value={stage}>{stageLabels[stage]}</option>)}
-        </select>
+        <Select
+          size="sm"
+          aria-label="Filter by application stage"
+          value={statusFilter}
+          onChange={(event) => setStatusFilter(event.target.value as ApplicationStatus | 'All')}
+          containerClassName="min-w-[140px]"
+          options={[
+            { value: 'All', label: 'All stages' },
+            ...stages.map((stage) => ({ value: stage, label: stageLabels[stage] })),
+          ]}
+        />
         <div className="applications-view-toggle" role="group" aria-label="Application view">
           <button type="button" aria-pressed={view === 'board'} className={view === 'board' ? 'active' : ''} onClick={() => setView('board')}><LayoutGrid size={15} /> Board</button>
           <button type="button" aria-pressed={view === 'list'} className={view === 'list' ? 'active' : ''} onClick={() => setView('list')}><List size={15} /> List</button>
@@ -185,7 +194,17 @@ export function ApplicationsPage() {
           return <tr key={application.id}>
             <td><button className="company-cell directory-row-open" onClick={() => setSelectedId(application.id)}><span className="company-avatar">{(company?.name ?? 'I').slice(0, 1).toUpperCase()}</span><span><strong>{application.jobTitle}</strong><small>{application.jobType || 'Role'}</small></span></button></td>
             <td>{company?.name ?? 'Independent'}</td>
-            <td><select className={`application-stage-select status-${application.status.toLowerCase()}`} aria-label={`Stage for ${application.jobTitle}`} value={application.status} onChange={(event) => changeStage(application, event.target.value as ApplicationStatus)}>{stages.map((stage) => <option key={stage} value={stage}>{stageLabels[stage]}</option>)}</select></td>
+            <td>
+              <Select
+                size="sm"
+                className={`application-stage-select status-${application.status.toLowerCase()}`}
+                aria-label={`Stage for ${application.jobTitle}`}
+                value={application.status}
+                onChange={(event) => changeStage(application, event.target.value as ApplicationStatus)}
+                containerClassName="min-w-[130px]"
+                options={stages.map((stage) => ({ value: stage, label: stageLabels[stage] }))}
+              />
+            </td>
             <td>{application.location || '—'}</td>
             <td>{upcoming ? formatDate(upcoming.startsAt, 'MMM d, yyyy') : '—'}</td>
             <td>{stageDuration(application)}d</td>

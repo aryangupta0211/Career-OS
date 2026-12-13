@@ -22,7 +22,6 @@ import {
   X,
   FileText,
   UploadCloud,
-  Compass,
   Mail,
 } from 'lucide-react'
 import { getCompanyName } from '../../shared/data/demo'
@@ -43,7 +42,6 @@ const navigation = [
   { label: 'Tasks', to: '/tasks', icon: CheckSquare },
   { label: 'Calendar', to: '/calendar', icon: CalendarDays },
   { label: 'Career Vault', to: '/vault', icon: FolderArchive, hasDot: true },
-  { label: 'Career Planner', to: '/planner', icon: Compass },
 ]
 
 const addOptions: { type: RecordType; label: string; icon: typeof BriefcaseBusiness }[] = [
@@ -62,7 +60,6 @@ const pathTitles: Record<string, { breadcrumb: string; title: string }> = {
   '/contacts': { breadcrumb: 'Workspace', title: 'Contacts' },
   '/tasks': { breadcrumb: 'Workspace', title: 'Tasks & Deadlines' },
   '/calendar': { breadcrumb: 'Workspace', title: 'Calendar' },
-  '/planner': { breadcrumb: 'Workspace', title: 'Career Planner' },
   '/settings': { breadcrumb: 'Account', title: 'Settings' },
   '/profile': { breadcrumb: 'Account', title: 'Profile' },
   '/vault': { breadcrumb: 'Vault', title: 'Overview' },
@@ -239,18 +236,9 @@ export function AppShell() {
           </button>
         </div>
 
-        {/* Workspace Switcher */}
-        <div className="workspace-switcher">
-          <span className="workspace-avatar">{auth.dataMode === 'demo' ? 'D' : initials.slice(0, 1)}</span>
-          <span className="workspace-copy">
-            <strong>{auth.dataMode === 'demo' ? 'Demo workspace' : 'Personal workspace'}</strong>
-            <small>{auth.dataMode === 'demo' ? 'Saved in this browser' : 'Private workspace'}</small>
-          </span>
-        </div>
-
         {/* Main Navigation links */}
         <div className="sidebar-navigation">
-          <div className="sidebar-section-label">Workspace</div>
+          <div className="sidebar-section-label">Main</div>
           <nav className="primary-nav" aria-label="Main navigation">
             {navigation.map(({ label, to, icon: Icon, hasDot }) => {
               const isOverview = to === '/dashboard' || to === '/'
@@ -275,8 +263,8 @@ export function AppShell() {
             })}
           </nav>
 
-          {/* Lower section links (Reference Image 4) */}
-          <div className="sidebar-section-label" style={{ marginTop: '16px' }}>System</div>
+          {/* Lower section links */}
+          <div className="sidebar-section-label" style={{ marginTop: '16px' }}>Preferences</div>
           <nav className="primary-nav" aria-label="Secondary navigation">
             <button
               className={`nav-link text-left w-full ${dropdown === 'notifications' ? 'active' : ''}`}
@@ -304,7 +292,7 @@ export function AppShell() {
               aria-label="Help & Support"
             >
               <CircleHelp size={18} strokeWidth={1.8} />
-              <span>Help</span>
+              <span>Help & Support</span>
             </a>
           </nav>
         </div>
